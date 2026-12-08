@@ -2,10 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- This page is the admin content-management dashboard, not the public
+       student site — it must stay out of Google's index. -->
+  <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#101b36"><title>AIStudyWala | Learning & Assessment</title>
   <link rel="stylesheet" href="/styles.css?v=1796757800">
 </head>
 <body>
+  <div id="adminLoginGate" style="position:fixed;inset:0;z-index:999;background:#0b1430;display:flex;align-items:center;justify-content:center;font-family:inherit;">
+    <form id="adminLoginForm" style="background:#101b36;border:1px solid #223158;border-radius:16px;padding:32px;width:320px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.4);">
+      <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:4px;">AIStudyWala Admin</div>
+      <p style="color:#93a1c7;font-size:13px;margin:0 0 16px;">This dashboard manages the live question bank and tests. Enter the admin password to continue.</p>
+      <input id="adminPasswordInput" type="password" placeholder="Admin password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid #2a3b6b;background:#0c1733;color:#fff;font-size:14px;margin-bottom:10px;">
+      <button type="submit" class="primary" style="width:100%;justify-content:center;">Sign in</button>
+      <div id="adminLoginError" style="color:#ff8a8a;font-size:12.5px;margin-top:10px;min-height:16px;"></div>
+    </form>
+  </div>
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#dashboard"><span class="brand-mark">A</span><span>AIStudy<span class="brand-accent">Wala</span><small>LEARN • PRACTICE • GROW</small></span></a>

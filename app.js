@@ -1,5 +1,41 @@
 const $ = (id) => document.getElementById(id);
 const BACKEND_URL = 'https://aistudywala-backend.onrender.com';
+
+// ---- Admin login gate ----
+// Every admin endpoint on the backend (question bank, test builder, AI
+// generation, activity log) now requires this key as X-Admin-Key — set on
+// the server as ADMIN_SECRET. It is kept only in sessionStorage (cleared
+// when the tab closes), never localStorage, so it doesn't linger on a
+// shared computer.
+const ADMIN_KEY_STORAGE = 'asp_admin_key';
+function getAdminKey(){ return sessionStorage.getItem(ADMIN_KEY_STORAGE) || ''; }
+function adminHeaders(extra={}){ return { ...extra, 'X-Admin-Key': getAdminKey() }; }
+async function verifyAdminKey(key){
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/admin/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ key }) });
+    return res.ok;
+  } catch { return false; }
+}
+function hideAdminGate(){ const g = document.getElementById('adminLoginGate'); if (g) g.remove(); }
+async function initAdminGate(){
+  const saved = getAdminKey();
+  if (saved && await verifyAdminKey(saved)) { hideAdminGate(); return; }
+  sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+  const form = document.getElementById('adminLoginForm');
+  const input = document.getElementById('adminPasswordInput');
+  const err = document.getElementById('adminLoginError');
+  if (!form) { hideAdminGate(); return; } // gate markup missing — don't lock the admin out
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const key = input.value;
+    err.textContent = 'Checking…';
+    const ok = await verifyAdminKey(key);
+    if (ok) { sessionStorage.setItem(ADMIN_KEY_STORAGE, key); hideAdminGate(); renderDashboard(); checkHealth(); }
+    else { err.textContent = 'Incorrect password, or the server has no ADMIN_SECRET set yet.'; }
+  });
+}
+initAdminGate();
+
 const store = {
   get(key, fallback=[]) { try { return JSON.parse(localStorage.getItem('asp_'+key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { localStorage.setItem('asp_'+key, JSON.stringify(value)); }
@@ -90,7 +126,33 @@ function renderDashboard(){
  $('progressCount').textContent=qs.length.toLocaleString('en-IN'); $('progressBar').style.width=Math.min(100,qs.length/1000000*100)+'%'; $('progressPct').textContent=(qs.length/1000000*100).toFixed(3)+'% complete';
  const recent=[...runs].reverse().slice(0,4); $('recentActivity').innerHTML=recent.length?recent.map(r=>`<div class="activity-row"><span class="activity-dot">✧</span><div><b>${escapeHtml(r.title)}</b><small>${escapeHtml(r.when)} · ${r.count} questions · ${escapeHtml(r.mode)}</small></div><span class="draft-tag">${escapeHtml(r.status)}</span></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No activity yet</b><small>Your generation and publishing activity will appear here.</small></div>';
 }
-function makeDemoQuestions(n, meta){return Array.from({length:n},(_,i)=>{const q=demoQuestions[i%demoQuestions.length];return {...q,id:crypto.randomUUID(),board:meta.board,grade:meta.grade,subject:meta.subject,chapter:meta.chapter,language:meta.language,status:'Draft',source:'Demo sample',createdAt:new Date().toISOString()}})}
+// The only offline sample content is a fixed 5-question Class 9 Science set
+// (States of Matter). Honesty matters more than volume here: for any other
+// subject we do NOT relabel that Science content as if it matched — that
+// would show a student reviewing Hindi or Math a set of chemistry questions
+// wearing the wrong subject's name. Science gets the real cycled sample
+// (capped at the 5 distinct questions, never silently repeated past that to
+// fake variety); every other subject gets a single, clearly-flagged notice
+// instead of fabricated content.
+function makeDemoQuestions(n, meta){
+  const isScience = String(meta.subject||'').trim().toLowerCase() === 'science';
+  if (!isScience) {
+    return [{
+      id: crypto.randomUUID(), board: meta.board, grade: meta.grade, subject: meta.subject, chapter: meta.chapter,
+      language: meta.language, status: 'Draft', source: 'Demo sample',
+      question: `Offline demo content is not available for ${meta.subject} yet — this placeholder is shown instead of mislabeling unrelated Science sample questions as ${meta.subject}.`,
+      questionHi: `${meta.subject} के लिए अभी ऑफ़लाइन डेमो सामग्री उपलब्ध नहीं है — गलत विषय पर Science के नमूना प्रश्न दिखाने के बजाय यह सूचना दिखाई जा रही है।`,
+      options: ['Use "Generate with AI" for real questions', 'Try again later', 'N/A', 'N/A'],
+      optionsHi: ['वास्तविक प्रश्नों के लिए "Generate with AI" उपयोग करें', 'बाद में पुनः प्रयास करें', 'लागू नहीं', 'लागू नहीं'],
+      correctIndex: 0, explanation: 'This is a placeholder notice, not a real question — please do not publish it.',
+      explanationHi: 'यह केवल एक सूचना है, वास्तविक प्रश्न नहीं — कृपया इसे प्रकाशित न करें।',
+      difficulty: meta.difficulty || 'Easy', topic: meta.chapter, reviewNote: 'Placeholder — not a real question for this subject.',
+      createdAt: new Date().toISOString()
+    }];
+  }
+  const count = Math.min(n, demoQuestions.length);
+  return demoQuestions.slice(0, count).map(q => ({...q,id:crypto.randomUUID(),board:meta.board,grade:meta.grade,subject:meta.subject,chapter:meta.chapter,language:meta.language,status:'Draft',source:'Demo sample',createdAt:new Date().toISOString()}));
+}
 function getMeta(){
   const chapter = $('chapter').value === '__other__' ? $('chapterOther').value.trim() : $('chapter').value;
   const topicVal = $('topic').value;
@@ -127,7 +189,7 @@ $('generatorForm').addEventListener('submit', async e => {
   const btn = $('aiGenerate'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Generating…';
   try {
     const res = await fetch(`${BACKEND_URL}/api/generate`, {
-      method: 'POST', headers: {'Content-Type':'application/json'},
+      method: 'POST', headers: adminHeaders({'Content-Type':'application/json'}),
       body: JSON.stringify({board:m.board, grade:m.grade, subject:m.subject, chapter:m.chapter, topic:m.topic, language:m.language, difficulty:m.difficulty, count:m.count, provider:'gemini'})
     });
     const data = await res.json();
@@ -150,7 +212,8 @@ function runBulkGeneration(m, types){
   $('bulkProgressBar').style.width = '0%';
   const params = new URLSearchParams({
     board:m.board, grade:m.grade, subject:m.subject, chapter:m.chapter, topic:m.topic||'',
-    language:m.language, difficulty:m.difficulty, count:String(m.count), contentTypes: types.join(',')
+    language:m.language, difficulty:m.difficulty, count:String(m.count), contentTypes: types.join(','),
+    adminKey: getAdminKey() // EventSource can't set custom headers, so the key travels in the query string here
   });
   const es = new EventSource(`${BACKEND_URL}/api/generate/bulk?${params.toString()}`);
   let settled = false;
@@ -191,7 +254,7 @@ $('saveGenerated').addEventListener('click', async () => {
         questions: generated.map(q => ({...q, board:m.board, grade:m.grade, subject:m.subject, chapter:m.chapter, language:m.language})),
         run: { title: `${m.subject}: ${m.chapter}`, mode: 'Saved', status: 'Draft' }
       };
-      const res = await fetch(`${BACKEND_URL}/api/questions`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+      const res = await fetch(`${BACKEND_URL}/api/questions`, {method:'POST', headers: adminHeaders({'Content-Type':'application/json'}), body: JSON.stringify(payload)});
       const data = await res.json();
       if(!res.ok) throw new Error(data.error || 'Save failed');
       await syncQuestionsFromBackend();
@@ -271,7 +334,7 @@ $('qdSave').addEventListener('click', async () => {
   const btn = $('qdSave'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
   try {
     const payload = { status: $('qdStatus').value, verificationStatus: $('qdVerification').value, reference: $('qdReference').value };
-    const res = await fetch(`${BACKEND_URL}/api/questions/${qdCurrent.id}`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const res = await fetch(`${BACKEND_URL}/api/questions/${qdCurrent.id}`, { method:'POST', headers: adminHeaders({'Content-Type':'application/json'}), body: JSON.stringify(payload) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Save failed');
     toast(data.note || 'Question updated.');
@@ -298,7 +361,7 @@ $('testForm').addEventListener('submit', async e => {
   const m = getTestMeta();
   if (dbConfigured) {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/tests`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(m)});
+      const res = await fetch(`${BACKEND_URL}/api/tests`, {method:'POST', headers: adminHeaders({'Content-Type':'application/json'}), body: JSON.stringify(m)});
       const data = await res.json();
       if(!res.ok) throw new Error(data.error || 'Save failed');
       await syncTestsFromBackend();
@@ -314,7 +377,7 @@ $('testForm').addEventListener('submit', async e => {
 function renderTests(){const tests=getTests();$('testList').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="activity-row"><span class="activity-dot">◷</span><div><b>${escapeHtml(t.title)}</b><small>${escapeHtml(t.board||'')} · Class ${escapeHtml(String(t.grade))} · ${escapeHtml(t.subject)}${t.chapter?' · '+escapeHtml(t.chapter):''} · ${t.duration} min · ${t.questions||t.question_count||0} question(s) · ${escapeHtml((t.createdAt||t.created_at||'').toString().slice(0,19).replace('T',' '))}</small></div></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No tests created</b><small>Create a test using your saved question bank.</small></div>';}
 async function syncQuestionsFromBackend(){
   try{
-    const res = await fetch(`${BACKEND_URL}/api/questions`);
+    const res = await fetch(`${BACKEND_URL}/api/questions`, { headers: adminHeaders() });
     const data = await res.json();
     if(res.ok && Array.isArray(data.questions)){
       remoteQuestions = data.questions.map(q => ({...q, questionHi:q.question_hi, optionsHi:q.options_hi, correctIndex:q.correct_index, explanationHi:q.explanation_hi, reviewNote:q.review_note, createdAt:q.created_at}));
@@ -323,14 +386,14 @@ async function syncQuestionsFromBackend(){
 }
 async function syncTestsFromBackend(){
   try{
-    const res = await fetch(`${BACKEND_URL}/api/tests`);
+    const res = await fetch(`${BACKEND_URL}/api/tests`, { headers: adminHeaders() });
     const data = await res.json();
     if(res.ok && Array.isArray(data.tests)) remoteTests = data.tests;
   } catch {}
 }
 async function syncRunsFromBackend(){
   try{
-    const res = await fetch(`${BACKEND_URL}/api/runs`);
+    const res = await fetch(`${BACKEND_URL}/api/runs`, { headers: adminHeaders() });
     const data = await res.json();
     if(res.ok && Array.isArray(data.runs)) remoteRuns = data.runs;
   } catch {}
@@ -338,7 +401,7 @@ async function syncRunsFromBackend(){
 let remoteContent = null;
 async function syncContentFromBackend(){
   try{
-    const res = await fetch(`${BACKEND_URL}/api/study-content`);
+    const res = await fetch(`${BACKEND_URL}/api/study-content`, { headers: adminHeaders() });
     const data = await res.json();
     if(res.ok && Array.isArray(data.items)) remoteContent = data.items;
   } catch {}

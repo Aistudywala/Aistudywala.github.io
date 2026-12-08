@@ -188,7 +188,7 @@ async function startDailyPractice(subject, chapter) {
 // ---- Practice tests (admin-created, locked question set) ----
 async function loadTests() {
   try {
-    const res = await fetch(`${BACKEND_URL}/api/tests`);
+    const res = await fetch(`${BACKEND_URL}/api/tests/public`);
     const data = await res.json();
     tests = res.ok && Array.isArray(data.tests) ? data.tests : [];
   } catch { tests = []; }
@@ -314,21 +314,48 @@ $('submitQuiz').addEventListener('click', () => {
 
 async function submitTest(auto) {
   clearInterval(timerId);
-  let score = 0;
-  const breakdown = quizQuestions.map((q, i) => {
-    const correctIdx = q.correctIndex ?? q.correct_index;
-    const picked = answers[i];
-    const ok = picked === correctIdx;
-    if (ok) score++;
-    return { q, picked, correctIdx, ok };
-  });
-  const total = quizQuestions.length;
-  try {
-    await fetch(`${BACKEND_URL}/api/attempts`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-      body: JSON.stringify({ testId: activeTest.id, grade: activeTest.grade, subject: activeTest.subject, chapter: activeTest.chapter, score, total, answers })
+  let score, total, breakdown;
+  if (activeTest.id) {
+    // Locked test (a real assessment, not Daily Practice): the browser never
+    // held the correct answers for this paper (see /api/tests/:id/questions),
+    // and the score below comes from the server's own grading, not from
+    // anything computed here — the backend recalculates and saves it,
+    // closing the "student's browser decides its own exam score" gap.
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/tests/${activeTest.id}/submit`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ answers })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not submit the test');
+      score = data.score; total = data.total;
+      breakdown = (data.results || []).map(r => ({
+        q: { question: r.question, question_hi: r.questionHi, options: r.options, options_hi: r.optionsHi, explanation: r.explanation, explanation_hi: r.explanationHi },
+        picked: r.picked, correctIdx: r.correctIndex, ok: r.ok
+      }));
+    } catch (err) {
+      toast('Could not submit the test: ' + (err.message || 'unknown error') + '. Your answers are still saved — try submitting again.');
+      return;
+    }
+  } else {
+    // Daily Practice: ungraded, informal self-check — not a locked assessment,
+    // so client-side scoring here is fine.
+    score = 0;
+    breakdown = quizQuestions.map((q, i) => {
+      const correctIdx = q.correctIndex ?? q.correct_index;
+      const picked = answers[i];
+      const ok = picked === correctIdx;
+      if (ok) score++;
+      return { q, picked, correctIdx, ok };
     });
-  } catch {}
+    total = quizQuestions.length;
+    try {
+      await fetch(`${BACKEND_URL}/api/attempts`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ grade: activeTest.grade, subject: activeTest.subject, chapter: activeTest.chapter, score, total, answers })
+      });
+    } catch {}
+  }
   try { localStorage.removeItem(autosaveKey()); } catch {}
   lastResult = { test: activeTest, breakdown, score, total, when: new Date() };
   await loadAttempts();
@@ -483,7 +510,7 @@ $('aiForm').addEventListener('submit', async (e) => {
   try {
     const p = studentProfile();
     const res = await fetch(`${BACKEND_URL}/api/ask`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ question, board: p.board, grade: p.grade, language: 'Hindi + English' })
     });
     const data = await res.json();

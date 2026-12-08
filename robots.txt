@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /student.html
+Disallow: /
+Disallow: /full-mvp-with-ai-backend/
+
+Sitemap: https://aistudywala.github.io/sitemap.xml
