@@ -7,6 +7,8 @@ const store = {
 let generated = [];
 let aiConfigured = false;
 let dbConfigured = false;
+let automationConfigured = false;
+let remoteRuns = null;
 let remoteQuestions = null; // populated from backend when dbConfigured
 let remoteTests = null;
 const demoQuestions = [
@@ -23,7 +25,7 @@ function go(page) {
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
   const labels={dashboard:'Overview',generator:'AI Content Generator',questions:'Question Bank',tests:'Test Builder',automation:'Automation',settings:'Settings'};
   $('crumbPage').textContent=labels[page]||'Overview'; $('pageTitle').innerHTML=page==='dashboard'?'Good evening, Admin <span>✦</span>':labels[page];
-  if(page==='questions') renderQuestions(); if(page==='tests') renderTests(); if(page==='dashboard') renderDashboard();
+  if(page==='questions') renderQuestions(); if(page==='tests') renderTests(); if(page==='dashboard') renderDashboard(); if(page==='automation') renderAutomation();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
@@ -134,6 +136,21 @@ async function syncTestsFromBackend(){
     if(res.ok && Array.isArray(data.tests)) remoteTests = data.tests;
   } catch {}
 }
+async function syncRunsFromBackend(){
+  try{
+    const res = await fetch(`${BACKEND_URL}/api/runs`);
+    const data = await res.json();
+    if(res.ok && Array.isArray(data.runs)) remoteRuns = data.runs;
+  } catch {}
+}
+function renderAutomation(){
+  const tag = $('automationStatusTag');
+  if (tag) { tag.textContent = automationConfigured ? 'ACTIVE' : 'NOT CONFIGURED'; tag.className = automationConfigured ? 'enabled-tag' : 'review-tag'; }
+  const box = $('automationRuns'); if (!box) return;
+  const runs = (remoteRuns || []).filter(r => r.mode === 'Automation').slice(0, 8);
+  box.innerHTML = runs.length ? runs.map(r => `<div class="activity-row"><span class="activity-dot">☼</span><div><b>${escapeHtml(r.title||'')}</b><small>${escapeHtml(new Date(r.created_at).toLocaleString())} · ${r.count} questions · ${escapeHtml(r.status||'')}</small></div></div>`).join('')
+    : `<div class="empty-state compact"><span>◷</span><b>${automationConfigured ? 'No automation runs yet' : 'Automation not configured'}</b><small>${automationConfigured ? 'The daily GitHub Action has not run yet — check back after 06:00 IST, or trigger it manually from the Actions tab.' : 'Set AUTOMATION_SECRET on the backend (Render) and as a matching GitHub Actions secret to activate the daily run.'}</small></div>`;
+}
 async function checkHealth(){
   try {
     const res = await fetch(`${BACKEND_URL}/api/health`);
@@ -141,10 +158,13 @@ async function checkHealth(){
     if(res.ok && data.ok){
       aiConfigured = !!data.aiConfigured;
       dbConfigured = !!data.dbConfigured;
+      automationConfigured = !!data.automationConfigured;
       $('apiStatus').textContent = aiConfigured ? 'Live AI connected' : 'Backend connected, AI key not set';
       $('generatorMode').textContent = aiConfigured ? 'Live AI (Gemini)' : 'Demo (AI key missing)';
-      if ($('connectionStatus')) $('connectionStatus').innerHTML = `<span class="connection-dot" style="background:#2fbf71"></span><div><b>Backend connected</b><small>${BACKEND_URL} — AI: ${aiConfigured?'ready':'not configured'} · Database: ${dbConfigured?'connected (Supabase)':'not configured'}</small></div>`;
+      if ($('connectionStatus')) $('connectionStatus').innerHTML = `<span class="connection-dot" style="background:#2fbf71"></span><div><b>Backend connected</b><small>${BACKEND_URL} — AI: ${aiConfigured?'ready':'not configured'} · Database: ${dbConfigured?'connected (Supabase)':'not configured'} · Automation: ${automationConfigured?'active':'not configured'}</small></div>`;
       if (dbConfigured) { await syncQuestionsFromBackend(); await syncTestsFromBackend(); renderDashboard(); if(document.getElementById('page-questions').classList.contains('active')) renderQuestions(); if(document.getElementById('page-tests').classList.contains('active')) renderTests(); }
+      await syncRunsFromBackend();
+      if(document.getElementById('page-automation').classList.contains('active')) renderAutomation();
       return;
     }
     throw new Error('Backend not healthy');
