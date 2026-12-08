@@ -21,47 +21,56 @@ const demoQuestions = [
 function escapeHtml(s='') { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 // ---- Cascading Board / Class / Subject / Chapter / Topic ----
-function populateBoards(){
-  $('board').innerHTML = CURRICULUM.BOARDS.map(b=>`<option value="${escapeHtml(b.code)}">${escapeHtml(b.name)}</option>`).join('');
-}
-function currentGrade(){ return Number($('grade').value); }
-function populateSubjects(){
-  const g = currentGrade();
-  const isSenior = g >= 11;
-  $('streamField').hidden = !isSenior;
-  let list;
-  if (isSenior) { list = CURRICULUM.STREAMS[$('stream').value] || CURRICULUM.STREAMS.Science; }
-  else { list = CURRICULUM.getSubjects(g).General; }
-  $('subject').innerHTML = list.map(s=>`<option>${escapeHtml(s)}</option>`).join('');
-  populateChapters();
-}
-function populateChapters(){
-  const g = currentGrade(), subject = $('subject').value;
-  const list = CURRICULUM.getChapters(g, subject);
-  if (list && list.length) {
-    $('chapterOtherField').hidden = true;
-    $('chapter').innerHTML = list.map(c=>`<option value="${escapeHtml(c.chapter)}">${escapeHtml(c.chapter)}</option>`).join('') + '<option value="__other__">Other (type manually)</option>';
-  } else {
-    $('chapter').innerHTML = '<option value="__other__">Other (type manually)</option>';
-    $('chapterOtherField').hidden = false;
+// Factory so the same cascading logic can drive both the AI Content
+// Generator form (ids: board/grade/stream/subject/chapter/topic) and the
+// Test Builder form (ids: testBoard/testGrade/testStream/.../testTopic).
+function makeCascade(ids){
+  function currentGrade(){ return Number($(ids.grade).value); }
+  function populateBoards(){
+    $(ids.board).innerHTML = CURRICULUM.BOARDS.map(b=>`<option value="${escapeHtml(b.code)}">${escapeHtml(b.name)}</option>`).join('');
   }
-  populateTopics();
+  function populateSubjects(){
+    const g = currentGrade();
+    const isSenior = g >= 11;
+    $(ids.streamField).hidden = !isSenior;
+    let list;
+    if (isSenior) { list = CURRICULUM.STREAMS[$(ids.stream).value] || CURRICULUM.STREAMS.Science; }
+    else { list = CURRICULUM.getSubjects(g).General; }
+    $(ids.subject).innerHTML = list.map(s=>`<option>${escapeHtml(s)}</option>`).join('');
+    populateChapters();
+  }
+  function populateChapters(){
+    const g = currentGrade(), subject = $(ids.subject).value;
+    const list = CURRICULUM.getChapters(g, subject);
+    if (list && list.length) {
+      $(ids.chapterOtherField).hidden = true;
+      $(ids.chapter).innerHTML = list.map(c=>`<option value="${escapeHtml(c.chapter)}">${escapeHtml(c.chapter)}</option>`).join('') + '<option value="__other__">Other (type manually)</option>';
+    } else {
+      $(ids.chapter).innerHTML = '<option value="__other__">Other (type manually)</option>';
+      $(ids.chapterOtherField).hidden = false;
+    }
+    populateTopics();
+  }
+  function populateTopics(){
+    const g = currentGrade(), subject = $(ids.subject).value, chapterVal = $(ids.chapter).value;
+    const list = CURRICULUM.getChapters(g, subject);
+    const entry = list && list.find(c=>c.chapter===chapterVal);
+    const topics = (entry && entry.topics && entry.topics.length) ? entry.topics : [];
+    const whole = 'General / whole chapter';
+    $(ids.topic).innerHTML = [whole, ...topics].map(t=>`<option>${escapeHtml(t)}</option>`).join('');
+    $(ids.chapterOtherField).hidden = chapterVal !== '__other__';
+  }
+  $(ids.grade).addEventListener('change', populateSubjects);
+  $(ids.stream).addEventListener('change', populateSubjects);
+  $(ids.subject).addEventListener('change', populateChapters);
+  $(ids.chapter).addEventListener('change', populateTopics);
+  populateBoards();
+  populateSubjects();
+  return { populateBoards, populateSubjects, populateChapters, populateTopics, currentGrade };
 }
-function populateTopics(){
-  const g = currentGrade(), subject = $('subject').value, chapterVal = $('chapter').value;
-  const list = CURRICULUM.getChapters(g, subject);
-  const entry = list && list.find(c=>c.chapter===chapterVal);
-  const topics = (entry && entry.topics && entry.topics.length) ? entry.topics : [];
-  const whole = 'General / whole chapter';
-  $('topic').innerHTML = [whole, ...topics].map(t=>`<option>${escapeHtml(t)}</option>`).join('');
-  $('chapterOtherField').hidden = chapterVal !== '__other__';
-}
-populateBoards();
-$('grade').addEventListener('change', populateSubjects);
-$('stream').addEventListener('change', populateSubjects);
-$('subject').addEventListener('change', populateChapters);
-$('chapter').addEventListener('change', populateTopics);
-populateSubjects();
+const generatorCascade = makeCascade({board:'board',grade:'grade',stream:'stream',streamField:'streamField',subject:'subject',chapter:'chapter',chapterOtherField:'chapterOtherField',topic:'topic'});
+const testCascade = makeCascade({board:'testBoard',grade:'testGrade',stream:'testStream',streamField:'testStreamField',subject:'testSubject',chapter:'testChapter',chapterOtherField:'testChapterOtherField',topic:'testTopic'});
+function currentGrade(){ return generatorCascade.currentGrade(); }
 function toast(message) { const el=$('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(window.__toastTimer); window.__toastTimer=setTimeout(()=>el.classList.remove('show'),3200); }
 function go(page) {
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));
@@ -201,28 +210,108 @@ $('saveGenerated').addEventListener('click', async () => {
   }
 });
 $('discardGenerated').addEventListener('click',()=>{$('generationResult').hidden=true;generated=[];toast('Generated set discarded.');});
-function renderQuestions(){const qs=getQuestions(),term=$('questionSearch').value.toLowerCase(),status=$('statusFilter').value;const filtered=qs.filter(q=>(status==='all'||q.status===status)&&[q.question,q.questionHi,q.subject,q.chapter,q.board].join(' ').toLowerCase().includes(term));$('questionRows').innerHTML=filtered.map(q=>`<tr><td><div class="table-question">${escapeHtml(q.question)}</div><small>${escapeHtml(q.questionHi||'')}</small></td><td>${escapeHtml(q.board)}<br><small>Class ${escapeHtml(q.grade)} · ${escapeHtml(q.subject)}</small></td><td>${escapeHtml(q.chapter)}</td><td><span class="level ${(q.difficulty||'medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></td><td><span class="status-pill ${q.status==='Published'?'published':'draft'}">${escapeHtml(q.status)}</span></td></tr>`).join('');$('questionEmpty').style.display=filtered.length?'none':'flex';}
-$('questionSearch').addEventListener('input',renderQuestions);$('statusFilter').addEventListener('change',renderQuestions);
+function uniqSorted(arr){ return [...new Set(arr.filter(Boolean))].sort(); }
+function populateQuestionFilters(){
+  const qs = getQuestions();
+  const sel=(id,values,label)=>{ const el=$(id); const cur=el.value; el.innerHTML=`<option value="all">${label}</option>`+values.map(v=>`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join(''); if ([...el.options].some(o=>o.value===cur)) el.value=cur; };
+  sel('boardFilter', uniqSorted(qs.map(q=>q.board)), 'All boards');
+  sel('gradeFilter', uniqSorted(qs.map(q=>q.grade)), 'All classes');
+  sel('subjectFilter', uniqSorted(qs.map(q=>q.subject)), 'All subjects');
+  sel('chapterFilter', uniqSorted(qs.map(q=>q.chapter)), 'All chapters');
+  sel('difficultyFilter', uniqSorted(qs.map(q=>q.difficulty)), 'All levels');
+  sel('languageFilter', uniqSorted(qs.map(q=>q.language)), 'All languages');
+}
+function statusPillClass(s){ return s==='Published'?'published':s==='Rejected'?'rejected':s==='Needs review'?'needsreview':'draft'; }
+function renderQuestions(){
+  populateQuestionFilters();
+  const qs=getQuestions(),term=$('questionSearch').value.toLowerCase();
+  const f={status:$('statusFilter').value,board:$('boardFilter').value,grade:$('gradeFilter').value,subject:$('subjectFilter').value,chapter:$('chapterFilter').value,difficulty:$('difficultyFilter').value,language:$('languageFilter').value};
+  const filtered=qs.filter(q=>
+    (f.status==='all'||q.status===f.status) && (f.board==='all'||q.board===f.board) && (f.grade==='all'||String(q.grade)===f.grade) &&
+    (f.subject==='all'||q.subject===f.subject) && (f.chapter==='all'||q.chapter===f.chapter) && (f.difficulty==='all'||q.difficulty===f.difficulty) &&
+    (f.language==='all'||q.language===f.language) &&
+    [q.question,q.questionHi,q.subject,q.chapter,q.board].join(' ').toLowerCase().includes(term));
+  $('questionRows').innerHTML=filtered.map(q=>`<tr class="clickable" data-id="${escapeHtml(q.id||'')}"><td><div class="table-question">${escapeHtml(q.question)}</div><small>${escapeHtml(q.questionHi||'')}</small></td><td>${escapeHtml(q.board)}<br><small>Class ${escapeHtml(String(q.grade))} · ${escapeHtml(q.subject)}</small></td><td>${escapeHtml(q.chapter)}</td><td><span class="level ${(q.difficulty||'medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></td><td><span class="status-pill ${(q.verification_status==='Verified')?'published':(q.verification_status==='Rejected'?'rejected':'draft')}">${escapeHtml(q.verification_status||'Unverified')}</span></td><td><span class="status-pill ${statusPillClass(q.status)}">${escapeHtml(q.status)}</span></td></tr>`).join('');
+  $('questionEmpty').style.display=filtered.length?'none':'flex';
+  $('questionRows').querySelectorAll('tr[data-id]').forEach(tr=>tr.addEventListener('click',()=>openQuestionDetail(tr.dataset.id)));
+}
+['questionSearch','statusFilter','boardFilter','gradeFilter','subjectFilter','chapterFilter','difficultyFilter','languageFilter'].forEach(id=>{
+  $(id).addEventListener(id==='questionSearch'?'input':'change', renderQuestions);
+});
+
+// ---- Question detail modal (view metadata, moderate status) ----
+let qdCurrent = null;
+function openQuestionDetail(id){
+  const q = getQuestions().find(x=>String(x.id)===String(id));
+  if (!q) return;
+  qdCurrent = q;
+  $('qdId').textContent = q.id || '—';
+  $('qdSource').textContent = q.source || '—';
+  $('qdCurriculum').textContent = `${q.board||'—'} · Class ${q.grade||'—'} · ${q.subject||'—'}`;
+  $('qdChapterTopic').textContent = `${q.chapter||'—'}${q.topic?' · '+q.topic:''}`;
+  $('qdVersion').textContent = q.version || 1;
+  $('qdCreated').textContent = q.createdAt ? new Date(q.createdAt).toLocaleString() : '—';
+  $('qdQuestionEn').textContent = q.question || '';
+  $('qdQuestionHi').textContent = q.questionHi || '';
+  const correctIdx = q.correctIndex ?? q.correct_index;
+  $('qdOptions').innerHTML = (q.options||[]).map((o,i)=>`<div class="option ${i===correctIdx?'correct':''}"><span>${'ABCD'[i]}</span>${escapeHtml(o)}${q.optionsHi&&q.optionsHi[i]?` <small class="hindi">(${escapeHtml(q.optionsHi[i])})</small>`:''}</div>`).join('');
+  $('qdExplanation').textContent = q.explanation || '—';
+  $('qdExplanationHi').textContent = q.explanationHi || '';
+  $('qdStatus').value = q.status || 'Draft';
+  $('qdVerification').value = q.verification_status || 'Unverified';
+  $('qdReference').value = q.reference || '';
+  $('qDetailOverlay').hidden = false;
+}
+function closeQuestionDetail(){ $('qDetailOverlay').hidden = true; qdCurrent = null; }
+$('qDetailClose').addEventListener('click', closeQuestionDetail);
+$('qDetailClose2').addEventListener('click', closeQuestionDetail);
+$('qDetailOverlay').addEventListener('click', e=>{ if (e.target.id==='qDetailOverlay') closeQuestionDetail(); });
+$('qdSave').addEventListener('click', async () => {
+  if (!qdCurrent) return;
+  const btn = $('qdSave'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const payload = { status: $('qdStatus').value, verificationStatus: $('qdVerification').value, reference: $('qdReference').value };
+    const res = await fetch(`${BACKEND_URL}/api/questions/${qdCurrent.id}`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Save failed');
+    toast('Question updated.');
+    await syncQuestionsFromBackend();
+    renderQuestions(); renderDashboard();
+    closeQuestionDetail();
+  } catch (err) {
+    toast('Could not save: ' + (err.message || 'unknown error') + '. Run supabase/migrations/003_test_engine_and_metadata.sql if this keeps failing.');
+  } finally { btn.disabled = false; btn.textContent = original; }
+});
+function getTestMeta(){
+  const chapter = $('testChapter').value === '__other__' ? $('testChapterOther').value.trim() : $('testChapter').value;
+  const topicVal = $('testTopic').value;
+  return {
+    title: $('testTitle').value, board: $('testBoard').value, grade: $('testGrade').value, subject: $('testSubject').value.trim(),
+    chapter, topic: topicVal && !topicVal.startsWith('General') ? topicVal : '',
+    difficulty: $('testDifficulty').value, language: $('testLanguage').value,
+    duration: $('testDuration').value, questionCount: Number($('testCount').value) || 20,
+    instructions: $('testInstructions').value.trim()
+  };
+}
 $('testForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const payload = {title:$('testTitle').value, grade:$('testGrade').value, subject:$('testSubject').value, duration:$('testDuration').value,
-    questionCount: getQuestions().filter(q=>String(q.grade)===String($('testGrade').value)&&q.subject.toLowerCase()===$('testSubject').value.toLowerCase()).length};
+  const m = getTestMeta();
   if (dbConfigured) {
     try {
-      const res = await fetch(`${BACKEND_URL}/api/tests`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+      const res = await fetch(`${BACKEND_URL}/api/tests`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(m)});
       const data = await res.json();
       if(!res.ok) throw new Error(data.error || 'Save failed');
       await syncTestsFromBackend();
-      renderTests(); renderDashboard(); toast('Test created and saved online.');
+      renderTests(); renderDashboard(); toast(`Test created with ${data.test.question_count} question(s), saved online.`);
       return;
     } catch (err) {
-      toast('Could not save test online: ' + (err.message || 'unknown error') + '. Saving locally instead.');
+      toast('Could not create test: ' + (err.message || 'unknown error') + '.');
+      return;
     }
   }
-  const test={id:crypto.randomUUID(),title:payload.title,grade:payload.grade,subject:payload.subject,duration:payload.duration,questions:payload.questionCount,createdAt:new Date().toLocaleString()};
-  const tests=store.get('tests',[]);tests.push(test);store.set('tests',tests);renderTests();renderDashboard();toast('Test created.');
+  toast('Database is not connected, so a test cannot be created right now — connect Supabase first.');
 });
-function renderTests(){const tests=getTests();$('testList').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="activity-row"><span class="activity-dot">◷</span><div><b>${escapeHtml(t.title)}</b><small>Class ${escapeHtml(String(t.grade))} · ${escapeHtml(t.subject)} · ${t.duration} min · ${t.questions||t.question_count||0} matching questions · ${escapeHtml(t.createdAt||t.created_at||'')}</small></div></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No tests created</b><small>Create a test using your saved question bank.</small></div>';}
+function renderTests(){const tests=getTests();$('testList').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="activity-row"><span class="activity-dot">◷</span><div><b>${escapeHtml(t.title)}</b><small>${escapeHtml(t.board||'')} · Class ${escapeHtml(String(t.grade))} · ${escapeHtml(t.subject)}${t.chapter?' · '+escapeHtml(t.chapter):''} · ${t.duration} min · ${t.questions||t.question_count||0} question(s) · ${escapeHtml((t.createdAt||t.created_at||'').toString().slice(0,19).replace('T',' '))}</small></div></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No tests created</b><small>Create a test using your saved question bank.</small></div>';}
 async function syncQuestionsFromBackend(){
   try{
     const res = await fetch(`${BACKEND_URL}/api/questions`);

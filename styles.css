@@ -3,3 +3,22 @@
 @media(max-width:1100px){.main-area{padding:0 24px 22px}.sidebar{width:220px}.main-area{margin-left:220px}.hero-art{transform:scale(.85);margin-right:-10px}.dashboard-grid{grid-template-columns:1fr}.generator-layout{grid-template-columns:1fr 230px}}
 @media(max-width:780px){.sidebar{position:static;width:auto;height:auto;padding:13px 15px}.brand{padding:0 4px 13px}.sidebar .side-label,.sidebar-bottom{display:none}.sidebar nav{display:flex;overflow:auto;gap:5px}.nav-item{white-space:nowrap;padding:9px 10px;font-size:10px}.nav-item span{font-size:14px}.main-area{margin:0;padding:0 15px 20px}.topbar{height:75px;margin-bottom:18px}.welcome{font-size:15px}.status{display:none}.hero{padding:27px 24px;min-height:250px}.hero h1{font-size:27px}.hero-art{position:absolute;right:-90px;opacity:.32;transform:scale(.8)}.stats-grid{grid-template-columns:1fr 1fr}.generator-layout{grid-template-columns:1fr}.side-info{min-height:300px}.automation-grid,.settings-grid{grid-template-columns:1fr}.field-grid{grid-template-columns:1fr 1fr}.toolbar{flex-wrap:wrap}.toolbar .search-input{flex-basis:100%}}
 @media(max-width:480px){.nav-item{font-size:0;gap:0}.nav-item span{font-size:17px}.hero{padding:24px 19px}.hero h1{font-size:24px}.hero p{max-width:270px}.hero-art{right:-140px}.stats-grid{gap:8px}.stat-card{padding:12px;min-height:115px}.stat-card strong{font-size:21px}.section-heading{margin-top:22px}.field-grid{grid-template-columns:1fr}.form-panel{padding:17px}.form-actions{flex-direction:column}.form-actions button{width:100%}.option-grid{grid-template-columns:1fr}.page-intro h1{font-size:25px}.panel{padding:15px}}
+.toolbar-wrap{flex-wrap:wrap}.toolbar-wrap select{min-width:110px}
+.modal-overlay{position:fixed;inset:0;background:#13193080;display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal-overlay[hidden]{display:none}
+.modal-box{background:#fff;border-radius:14px;max-width:620px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 25px 60px #10153044}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.modal-head h3{font:800 15px Manrope;margin:0}
+.modal-body{padding:20px 22px}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-bottom:18px}
+.meta-grid label{display:block;font-size:9px;font-weight:700;color:#9aa4b5;letter-spacing:.5px;margin-bottom:3px}
+.meta-grid span,.meta-grid code{font-size:11px;color:#39465d}
+.meta-grid code{background:#f1f2f7;padding:2px 6px;border-radius:4px;font-size:10px}
+.qd-question{margin:10px 0}
+.qd-question b{font-size:13px;line-height:1.6;display:block;color:#1c2944}
+.qd-question p{margin:6px 0 0}
+.modal-box .form-actions{padding:14px 22px;margin:0;border-top:1px solid var(--line)}
+tr.clickable{cursor:pointer}
+tr.clickable:hover td{background:#faf9ff}
+.status-pill.rejected,.level.rejected{background:#fff4f2;color:#bd594d}
+.status-pill.needsreview{background:#fff4e6;color:#b47c32}
