@@ -19,13 +19,56 @@ const demoQuestions = [
   {question:'Why does evaporation cause cooling?',questionHi:'वाष्पीकरण से ठंडक क्यों उत्पन्न होती है?',options:['All particles stop moving','Higher-energy particles escape from the liquid','The liquid gains heat from air','The mass of liquid increases'],optionsHi:['सभी कण चलना बंद कर देते हैं','अधिक ऊर्जा वाले कण द्रव से बाहर निकल जाते हैं','द्रव हवा से ऊष्मा लेता है','द्रव का द्रव्यमान बढ़ता है'],correctIndex:1,explanation:'Higher-energy particles escape, lowering the average kinetic energy of the remaining liquid and producing cooling.',explanationHi:'अधिक ऊर्जा वाले कण बाहर निकल जाते हैं, जिससे बचे हुए द्रव की औसत गतिज ऊर्जा घटती है और ठंडक महसूस होती है।',difficulty:'Hard',topic:'Evaporation'}
 ];
 function escapeHtml(s='') { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---- Cascading Board / Class / Subject / Chapter / Topic ----
+function populateBoards(){
+  $('board').innerHTML = CURRICULUM.BOARDS.map(b=>`<option value="${escapeHtml(b.code)}">${escapeHtml(b.name)}</option>`).join('');
+}
+function currentGrade(){ return Number($('grade').value); }
+function populateSubjects(){
+  const g = currentGrade();
+  const isSenior = g >= 11;
+  $('streamField').hidden = !isSenior;
+  let list;
+  if (isSenior) { list = CURRICULUM.STREAMS[$('stream').value] || CURRICULUM.STREAMS.Science; }
+  else { list = CURRICULUM.getSubjects(g).General; }
+  $('subject').innerHTML = list.map(s=>`<option>${escapeHtml(s)}</option>`).join('');
+  populateChapters();
+}
+function populateChapters(){
+  const g = currentGrade(), subject = $('subject').value;
+  const list = CURRICULUM.getChapters(g, subject);
+  if (list && list.length) {
+    $('chapterOtherField').hidden = true;
+    $('chapter').innerHTML = list.map(c=>`<option value="${escapeHtml(c.chapter)}">${escapeHtml(c.chapter)}</option>`).join('') + '<option value="__other__">Other (type manually)</option>';
+  } else {
+    $('chapter').innerHTML = '<option value="__other__">Other (type manually)</option>';
+    $('chapterOtherField').hidden = false;
+  }
+  populateTopics();
+}
+function populateTopics(){
+  const g = currentGrade(), subject = $('subject').value, chapterVal = $('chapter').value;
+  const list = CURRICULUM.getChapters(g, subject);
+  const entry = list && list.find(c=>c.chapter===chapterVal);
+  const topics = (entry && entry.topics && entry.topics.length) ? entry.topics : [];
+  const whole = 'General / whole chapter';
+  $('topic').innerHTML = [whole, ...topics].map(t=>`<option>${escapeHtml(t)}</option>`).join('');
+  $('chapterOtherField').hidden = chapterVal !== '__other__';
+}
+populateBoards();
+$('grade').addEventListener('change', populateSubjects);
+$('stream').addEventListener('change', populateSubjects);
+$('subject').addEventListener('change', populateChapters);
+$('chapter').addEventListener('change', populateTopics);
+populateSubjects();
 function toast(message) { const el=$('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(window.__toastTimer); window.__toastTimer=setTimeout(()=>el.classList.remove('show'),3200); }
 function go(page) {
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
-  const labels={dashboard:'Overview',generator:'AI Content Generator',questions:'Question Bank',tests:'Test Builder',automation:'Automation',settings:'Settings'};
+  const labels={dashboard:'Overview',generator:'AI Content Generator',questions:'Question Bank',content:'Study Content',tests:'Test Builder',automation:'Automation',settings:'Settings'};
   $('crumbPage').textContent=labels[page]||'Overview'; $('pageTitle').innerHTML=page==='dashboard'?'Good evening, Admin <span>✦</span>':labels[page];
-  if(page==='questions') renderQuestions(); if(page==='tests') renderTests(); if(page==='dashboard') renderDashboard(); if(page==='automation') renderAutomation();
+  if(page==='questions') renderQuestions(); if(page==='tests') renderTests(); if(page==='dashboard') renderDashboard(); if(page==='automation') renderAutomation(); if(page==='content') renderContent();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
@@ -39,7 +82,23 @@ function renderDashboard(){
  const recent=[...runs].reverse().slice(0,4); $('recentActivity').innerHTML=recent.length?recent.map(r=>`<div class="activity-row"><span class="activity-dot">✧</span><div><b>${escapeHtml(r.title)}</b><small>${escapeHtml(r.when)} · ${r.count} questions · ${escapeHtml(r.mode)}</small></div><span class="draft-tag">${escapeHtml(r.status)}</span></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No activity yet</b><small>Your generation and publishing activity will appear here.</small></div>';
 }
 function makeDemoQuestions(n, meta){return Array.from({length:n},(_,i)=>{const q=demoQuestions[i%demoQuestions.length];return {...q,id:crypto.randomUUID(),board:meta.board,grade:meta.grade,subject:meta.subject,chapter:meta.chapter,language:meta.language,status:'Draft',source:'Demo sample',createdAt:new Date().toISOString()}})}
-function getMeta(){return {board:$('board').value,grade:$('grade').value,subject:$('subject').value.trim(),chapter:$('chapter').value.trim(),language:$('language').value,difficulty:$('difficulty').value,count:Number($('count').value)}}
+function getMeta(){
+  const chapter = $('chapter').value === '__other__' ? $('chapterOther').value.trim() : $('chapter').value;
+  const topicVal = $('topic').value;
+  return {
+    board:$('board').value, grade:$('grade').value, subject:$('subject').value.trim(), chapter,
+    topic: topicVal && !topicVal.startsWith('General') ? topicVal : '',
+    language:$('language').value, difficulty:$('difficulty').value, count:Number($('count').value)
+  };
+}
+function getContentTypes(){
+  const types=[];
+  if ($('ctMCQ').checked) types.push('MCQ');
+  if ($('ctNotes').checked) types.push('Notes');
+  if ($('ctShort').checked) types.push('Short Answer');
+  if ($('ctLong').checked) types.push('Long Answer');
+  return types;
+}
 function showGenerated(list, mode){generated=list; $('generationResult').hidden=false; $('generationSummary').textContent=`${list.length} questions · ${mode} · ${getMeta().board} / Class ${getMeta().grade} / ${getMeta().subject}`; $('generatedList').innerHTML=list.map((q,i)=>`<article class="generated-question"><div class="q-top"><span>QUESTION ${String(i+1).padStart(2,'0')}</span><span class="level ${String(q.difficulty||'Medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></div><b>${escapeHtml(q.question)}</b>${q.questionHi?`<p class="hindi">${escapeHtml(q.questionHi)}</p>`:''}<div class="option-grid">${q.options.map((o,j)=>`<div class="option ${j===q.correctIndex?'correct':''}"><span>${'ABCD'[j]}</span>${escapeHtml(o)}</div>`).join('')}</div><div class="explanation"><b>Correct answer: ${'ABCD'[q.correctIndex]}</b><p>${escapeHtml(q.explanation||'')}</p>${q.explanationHi?`<p class="hindi">${escapeHtml(q.explanationHi)}</p>`:''}</div></article>`).join(''); $('generationResult').scrollIntoView({behavior:'smooth',block:'start'});}
 $('demoGenerate').addEventListener('click',()=>{if(!$('generatorForm').reportValidity())return;const m=getMeta(),list=makeDemoQuestions(m.count,m);showGenerated(list,'Demo data');addRun(m,list.length,'Demo','Draft');toast('Demo questions created. Save them to add to your bank.');});
 $('generatorForm').addEventListener('submit', async e => {
@@ -51,11 +110,16 @@ $('generatorForm').addEventListener('submit', async e => {
     return;
   }
   const m = getMeta();
+  const types = getContentTypes();
+  if (!types.length) { toast('Pick at least one content type to generate.'); return; }
+  const useBulk = m.count > 30 || types.length > 1 || !types.includes('MCQ');
+  if (useBulk) return runBulkGeneration(m, types);
+
   const btn = $('aiGenerate'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Generating…';
   try {
     const res = await fetch(`${BACKEND_URL}/api/generate`, {
       method: 'POST', headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({board:m.board, grade:m.grade, subject:m.subject, chapter:m.chapter, language:m.language, difficulty:m.difficulty, count:m.count, provider:'gemini'})
+      body: JSON.stringify({board:m.board, grade:m.grade, subject:m.subject, chapter:m.chapter, topic:m.topic, language:m.language, difficulty:m.difficulty, count:m.count, provider:'gemini'})
     });
     const data = await res.json();
     if(!res.ok || !data.questions || !data.questions.length) throw new Error(data.error || 'AI did not return any valid questions');
@@ -68,6 +132,45 @@ $('generatorForm').addEventListener('submit', async e => {
     btn.disabled = false; btn.textContent = original;
   }
 });
+
+function runBulkGeneration(m, types){
+  const btn = $('aiGenerate'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Generating…';
+  const box = $('bulkProgress'); box.hidden = false;
+  $('bulkProgressTitle').textContent = `Generating ${types.join(' + ')}`;
+  $('bulkProgressSub').textContent = 'Starting…';
+  $('bulkProgressBar').style.width = '0%';
+  const params = new URLSearchParams({
+    board:m.board, grade:m.grade, subject:m.subject, chapter:m.chapter, topic:m.topic||'',
+    language:m.language, difficulty:m.difficulty, count:String(m.count), contentTypes: types.join(',')
+  });
+  const es = new EventSource(`${BACKEND_URL}/api/generate/bulk?${params.toString()}`);
+  let settled = false;
+  const finish = async (msg) => {
+    if (settled) return; settled = true;
+    es.close(); btn.disabled = false; btn.textContent = original;
+    toast(msg);
+    await syncQuestionsFromBackend(); await syncRunsFromBackend(); await syncContentFromBackend();
+    renderDashboard();
+    setTimeout(() => { box.hidden = true; }, 2500);
+  };
+  es.addEventListener('progress', e => {
+    const d = JSON.parse(e.data);
+    const pct = d.planned ? Math.min(100, Math.round(d.done / d.planned * 100)) : 0;
+    $('bulkProgressBar').style.width = pct + '%';
+    $('bulkProgressSub').textContent = `${d.label} · ${pct}% complete`;
+  });
+  es.addEventListener('done', e => {
+    const d = JSON.parse(e.data);
+    $('bulkProgressBar').style.width = '100%';
+    finish(`Bulk generation complete — ${d.saved} item(s) saved as drafts.`);
+  });
+  es.addEventListener('error', e => {
+    let msg = 'Bulk generation failed.';
+    try { msg = JSON.parse(e.data).error || msg; } catch {}
+    finish('Bulk generation stopped: ' + msg);
+  });
+  es.onerror = () => { finish('Connection to the backend was interrupted. Check the Question Bank / Study Content for what was saved before it stopped.'); };
+}
 function addRun(meta,count,mode,status){const runs=store.get('runs',[]);runs.push({id:crypto.randomUUID(),title:`${meta.subject}: ${meta.chapter}`,when:new Date().toLocaleString(),count,mode,status});store.set('runs',runs);renderDashboard();}
 $('saveGenerated').addEventListener('click', async () => {
   if(!generated.length) return;
@@ -143,6 +246,27 @@ async function syncRunsFromBackend(){
     if(res.ok && Array.isArray(data.runs)) remoteRuns = data.runs;
   } catch {}
 }
+let remoteContent = null;
+async function syncContentFromBackend(){
+  try{
+    const res = await fetch(`${BACKEND_URL}/api/study-content`);
+    const data = await res.json();
+    if(res.ok && Array.isArray(data.items)) remoteContent = data.items;
+  } catch {}
+}
+function renderContent(){
+  const term = ($('contentSearch').value||'').toLowerCase();
+  const typeFilter = $('contentTypeFilter').value;
+  const items = (remoteContent||[]).filter(it => (typeFilter==='all'||it.content_type===typeFilter) &&
+    [it.title,it.body,it.question,it.answer,it.subject,it.chapter].join(' ').toLowerCase().includes(term));
+  $('contentRows').innerHTML = items.map(it => {
+    const heading = it.content_type==='Notes' ? it.title : it.question;
+    const body = it.content_type==='Notes' ? it.body : it.answer;
+    return `<div class="generated-question"><div class="q-top"><span>${escapeHtml(it.content_type)}</span><span class="status-pill ${it.status==='Published'?'published':'draft'}">${escapeHtml(it.status)}</span></div><b>${escapeHtml(heading||'')}</b><small style="color:#8993a5">Class ${escapeHtml(String(it.grade))} · ${escapeHtml(it.subject)} · ${escapeHtml(it.chapter||'')}</small><div class="explanation" style="margin-top:10px"><p>${escapeHtml((body||'').slice(0,400))}${(body||'').length>400?'…':''}</p></div></div>`;
+  }).join('');
+  $('contentEmpty').style.display = items.length ? 'none' : 'flex';
+}
+if ($('contentSearch')) { $('contentSearch').addEventListener('input', renderContent); $('contentTypeFilter').addEventListener('change', renderContent); }
 function renderAutomation(){
   const tag = $('automationStatusTag');
   if (tag) { tag.textContent = automationConfigured ? 'ACTIVE' : 'NOT CONFIGURED'; tag.className = automationConfigured ? 'enabled-tag' : 'review-tag'; }
@@ -162,7 +286,7 @@ async function checkHealth(){
       $('apiStatus').textContent = aiConfigured ? 'Live AI connected' : 'Backend connected, AI key not set';
       $('generatorMode').textContent = aiConfigured ? 'Live AI (Gemini)' : 'Demo (AI key missing)';
       if ($('connectionStatus')) $('connectionStatus').innerHTML = `<span class="connection-dot" style="background:#2fbf71"></span><div><b>Backend connected</b><small>${BACKEND_URL} — AI: ${aiConfigured?'ready':'not configured'} · Database: ${dbConfigured?'connected (Supabase)':'not configured'} · Automation: ${automationConfigured?'active':'not configured'}</small></div>`;
-      if (dbConfigured) { await syncQuestionsFromBackend(); await syncTestsFromBackend(); renderDashboard(); if(document.getElementById('page-questions').classList.contains('active')) renderQuestions(); if(document.getElementById('page-tests').classList.contains('active')) renderTests(); }
+      if (dbConfigured) { await syncQuestionsFromBackend(); await syncTestsFromBackend(); await syncContentFromBackend(); renderDashboard(); if(document.getElementById('page-questions').classList.contains('active')) renderQuestions(); if(document.getElementById('page-tests').classList.contains('active')) renderTests(); if(document.getElementById('page-content').classList.contains('active')) renderContent(); }
       await syncRunsFromBackend();
       if(document.getElementById('page-automation').classList.contains('active')) renderAutomation();
       return;
