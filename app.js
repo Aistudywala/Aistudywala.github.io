@@ -274,7 +274,7 @@ $('qdSave').addEventListener('click', async () => {
     const res = await fetch(`${BACKEND_URL}/api/questions/${qdCurrent.id}`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Save failed');
-    toast('Question updated.');
+    toast(data.note || 'Question updated.');
     await syncQuestionsFromBackend();
     renderQuestions(); renderDashboard();
     closeQuestionDetail();
