@@ -1,10 +1,14 @@
 const $ = (id) => document.getElementById(id);
+const BACKEND_URL = 'https://aistudywala-backend.onrender.com';
 const store = {
   get(key, fallback=[]) { try { return JSON.parse(localStorage.getItem('asp_'+key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { localStorage.setItem('asp_'+key, JSON.stringify(value)); }
 };
 let generated = [];
 let aiConfigured = false;
+let dbConfigured = false;
+let remoteQuestions = null; // populated from backend when dbConfigured
+let remoteTests = null;
 const demoQuestions = [
   {question:'Which state of matter has a fixed shape and fixed volume?',questionHi:'पदार्थ की किस अवस्था का आकार और आयतन निश्चित होता है?',options:['Solid','Liquid','Gas','Plasma'],optionsHi:['ठोस','द्रव','गैस','प्लाज़्मा'],correctIndex:0,explanation:'Solids have a definite shape and a definite volume because their particles are closely packed.',explanationHi:'ठोस पदार्थों के कण पास-पास व्यवस्थित होते हैं, इसलिए उनका आकार और आयतन निश्चित होता है।',difficulty:'Easy',topic:'States of matter'},
   {question:'The change of a liquid into vapour at its surface is called:',questionHi:'द्रव का उसकी सतह से वाष्प में बदलना कहलाता है:',options:['Condensation','Evaporation','Freezing','Sublimation'],optionsHi:['संघनन','वाष्पीकरण','जमना','उर्ध्वपातन'],correctIndex:1,explanation:'Evaporation is a surface phenomenon in which particles escape from a liquid into the vapour state.',explanationHi:'वाष्पीकरण सतह पर होने वाली प्रक्रिया है, जिसमें द्रव के कण वाष्प अवस्था में चले जाते हैं।',difficulty:'Medium',topic:'Change of state'},
@@ -24,9 +28,10 @@ function go(page) {
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.goto)));
-function getQuestions(){return store.get('questions',[])}
+function getQuestions(){ if(dbConfigured && remoteQuestions) return remoteQuestions; return store.get('questions',[]); }
+function getTests(){ if(dbConfigured && remoteTests) return remoteTests; return store.get('tests',[]); }
 function renderDashboard(){
- const qs=getQuestions(), runs=store.get('runs',[]), tests=store.get('tests',[]);
+ const qs=getQuestions(), runs=store.get('runs',[]), tests=getTests();
  $('statQuestions').textContent=qs.length.toLocaleString('en-IN'); $('statRuns').textContent=runs.length; $('statReview').textContent=qs.filter(q=>q.status!=='Published').length; $('statTests').textContent=tests.length;
  $('progressCount').textContent=qs.length.toLocaleString('en-IN'); $('progressBar').style.width=Math.min(100,qs.length/1000000*100)+'%'; $('progressPct').textContent=(qs.length/1000000*100).toFixed(3)+'% complete';
  const recent=[...runs].reverse().slice(0,4); $('recentActivity').innerHTML=recent.length?recent.map(r=>`<div class="activity-row"><span class="activity-dot">✧</span><div><b>${escapeHtml(r.title)}</b><small>${escapeHtml(r.when)} · ${r.count} questions · ${escapeHtml(r.mode)}</small></div><span class="draft-tag">${escapeHtml(r.status)}</span></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No activity yet</b><small>Your generation and publishing activity will appear here.</small></div>';
@@ -35,15 +40,121 @@ function makeDemoQuestions(n, meta){return Array.from({length:n},(_,i)=>{const q
 function getMeta(){return {board:$('board').value,grade:$('grade').value,subject:$('subject').value.trim(),chapter:$('chapter').value.trim(),language:$('language').value,difficulty:$('difficulty').value,count:Number($('count').value)}}
 function showGenerated(list, mode){generated=list; $('generationResult').hidden=false; $('generationSummary').textContent=`${list.length} questions · ${mode} · ${getMeta().board} / Class ${getMeta().grade} / ${getMeta().subject}`; $('generatedList').innerHTML=list.map((q,i)=>`<article class="generated-question"><div class="q-top"><span>QUESTION ${String(i+1).padStart(2,'0')}</span><span class="level ${String(q.difficulty||'Medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></div><b>${escapeHtml(q.question)}</b>${q.questionHi?`<p class="hindi">${escapeHtml(q.questionHi)}</p>`:''}<div class="option-grid">${q.options.map((o,j)=>`<div class="option ${j===q.correctIndex?'correct':''}"><span>${'ABCD'[j]}</span>${escapeHtml(o)}</div>`).join('')}</div><div class="explanation"><b>Correct answer: ${'ABCD'[q.correctIndex]}</b><p>${escapeHtml(q.explanation||'')}</p>${q.explanationHi?`<p class="hindi">${escapeHtml(q.explanationHi)}</p>`:''}</div></article>`).join(''); $('generationResult').scrollIntoView({behavior:'smooth',block:'start'});}
 $('demoGenerate').addEventListener('click',()=>{if(!$('generatorForm').reportValidity())return;const m=getMeta(),list=makeDemoQuestions(m.count,m);showGenerated(list,'Demo data');addRun(m,list.length,'Demo','Draft');toast('Demo questions created. Save them to add to your bank.');});
-$('generatorForm').addEventListener('submit',e=>{e.preventDefault();toast('Live AI needs a backend server — not available on this static GitHub Pages site. Use "Create demo questions" instead.');$('generatorHint').textContent='Live AI generation needs a backend server with an API key, which this static deployment does not include. Use "Create demo questions" to try the question format.';});
+$('generatorForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if(!$('generatorForm').reportValidity()) return;
+  if(!aiConfigured){
+    toast('Live AI backend is not reachable right now. Use "Create demo questions" instead.');
+    $('generatorHint').textContent='The live AI backend could not be reached. It may be waking up (free hosting sleeps when idle) — try again in a moment, or use "Create demo questions".';
+    return;
+  }
+  const m = getMeta();
+  const btn = $('aiGenerate'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Generating…';
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/generate`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({board:m.board, grade:m.grade, subject:m.subject, chapter:m.chapter, language:m.language, difficulty:m.difficulty, count:m.count, provider:'gemini'})
+    });
+    const data = await res.json();
+    if(!res.ok || !data.questions || !data.questions.length) throw new Error(data.error || 'AI did not return any valid questions');
+    showGenerated(data.questions, data.source || 'AI (Gemini)');
+    addRun(m, data.questions.length, data.source || 'AI (Gemini)', 'Draft');
+    toast('AI questions generated. Review, then save them to your bank.');
+  } catch (err) {
+    toast('AI generation failed: ' + (err.message || 'unknown error') + '. You can try again or use demo questions.');
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
+});
 function addRun(meta,count,mode,status){const runs=store.get('runs',[]);runs.push({id:crypto.randomUUID(),title:`${meta.subject}: ${meta.chapter}`,when:new Date().toLocaleString(),count,mode,status});store.set('runs',runs);renderDashboard();}
-$('saveGenerated').addEventListener('click',()=>{if(!generated.length)return;const qs=getQuestions();store.set('questions',[...qs,...generated]);generated=[];$('generationResult').hidden=true;renderDashboard();toast('Questions saved to your local question bank as drafts.');go('questions');});
+$('saveGenerated').addEventListener('click', async () => {
+  if(!generated.length) return;
+  const btn = $('saveGenerated'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    if (dbConfigured) {
+      const m = getMeta();
+      const payload = {
+        questions: generated.map(q => ({...q, board:m.board, grade:m.grade, subject:m.subject, chapter:m.chapter, language:m.language})),
+        run: { title: `${m.subject}: ${m.chapter}`, mode: 'Saved', status: 'Draft' }
+      };
+      const res = await fetch(`${BACKEND_URL}/api/questions`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error || 'Save failed');
+      await syncQuestionsFromBackend();
+      toast('Questions saved to the shared online question bank.');
+    } else {
+      const qs = getQuestions(); store.set('questions',[...qs,...generated]);
+      toast('Questions saved to your local question bank as drafts (backend unavailable).');
+    }
+    generated = []; $('generationResult').hidden = true; renderDashboard(); go('questions');
+  } catch (err) {
+    toast('Could not save to the online bank: ' + (err.message || 'unknown error') + '. Saving locally instead.');
+    const qs = store.get('questions',[]); store.set('questions',[...qs,...generated]);
+    generated = []; $('generationResult').hidden = true; renderDashboard();
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
+});
 $('discardGenerated').addEventListener('click',()=>{$('generationResult').hidden=true;generated=[];toast('Generated set discarded.');});
 function renderQuestions(){const qs=getQuestions(),term=$('questionSearch').value.toLowerCase(),status=$('statusFilter').value;const filtered=qs.filter(q=>(status==='all'||q.status===status)&&[q.question,q.questionHi,q.subject,q.chapter,q.board].join(' ').toLowerCase().includes(term));$('questionRows').innerHTML=filtered.map(q=>`<tr><td><div class="table-question">${escapeHtml(q.question)}</div><small>${escapeHtml(q.questionHi||'')}</small></td><td>${escapeHtml(q.board)}<br><small>Class ${escapeHtml(q.grade)} · ${escapeHtml(q.subject)}</small></td><td>${escapeHtml(q.chapter)}</td><td><span class="level ${(q.difficulty||'medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></td><td><span class="status-pill ${q.status==='Published'?'published':'draft'}">${escapeHtml(q.status)}</span></td></tr>`).join('');$('questionEmpty').style.display=filtered.length?'none':'flex';}
 $('questionSearch').addEventListener('input',renderQuestions);$('statusFilter').addEventListener('change',renderQuestions);
-$('testForm').addEventListener('submit',e=>{e.preventDefault();const test={id:crypto.randomUUID(),title:$('testTitle').value,grade:$('testGrade').value,subject:$('testSubject').value,duration:$('testDuration').value,questions:getQuestions().filter(q=>String(q.grade)===String($('testGrade').value)&&q.subject.toLowerCase()===$('testSubject').value.toLowerCase()).length,createdAt:new Date().toLocaleString()};const tests=store.get('tests',[]);tests.push(test);store.set('tests',tests);renderTests();renderDashboard();toast('Test created.');});
-function renderTests(){const tests=store.get('tests',[]);$('testList').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="activity-row"><span class="activity-dot">◷</span><div><b>${escapeHtml(t.title)}</b><small>Class ${escapeHtml(t.grade)} · ${escapeHtml(t.subject)} · ${t.duration} min · ${t.questions} matching questions · ${escapeHtml(t.createdAt)}</small></div></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No tests created</b><small>Create a test using your saved question bank.</small></div>';}
-function checkHealth(){aiConfigured=false;$('apiStatus').textContent='Demo mode (static site)';$('generatorMode').textContent='Demo (static site)';}
+$('testForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const payload = {title:$('testTitle').value, grade:$('testGrade').value, subject:$('testSubject').value, duration:$('testDuration').value,
+    questionCount: getQuestions().filter(q=>String(q.grade)===String($('testGrade').value)&&q.subject.toLowerCase()===$('testSubject').value.toLowerCase()).length};
+  if (dbConfigured) {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/tests`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error || 'Save failed');
+      await syncTestsFromBackend();
+      renderTests(); renderDashboard(); toast('Test created and saved online.');
+      return;
+    } catch (err) {
+      toast('Could not save test online: ' + (err.message || 'unknown error') + '. Saving locally instead.');
+    }
+  }
+  const test={id:crypto.randomUUID(),title:payload.title,grade:payload.grade,subject:payload.subject,duration:payload.duration,questions:payload.questionCount,createdAt:new Date().toLocaleString()};
+  const tests=store.get('tests',[]);tests.push(test);store.set('tests',tests);renderTests();renderDashboard();toast('Test created.');
+});
+function renderTests(){const tests=getTests();$('testList').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="activity-row"><span class="activity-dot">◷</span><div><b>${escapeHtml(t.title)}</b><small>Class ${escapeHtml(String(t.grade))} · ${escapeHtml(t.subject)} · ${t.duration} min · ${t.questions||t.question_count||0} matching questions · ${escapeHtml(t.createdAt||t.created_at||'')}</small></div></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No tests created</b><small>Create a test using your saved question bank.</small></div>';}
+async function syncQuestionsFromBackend(){
+  try{
+    const res = await fetch(`${BACKEND_URL}/api/questions`);
+    const data = await res.json();
+    if(res.ok && Array.isArray(data.questions)){
+      remoteQuestions = data.questions.map(q => ({...q, questionHi:q.question_hi, optionsHi:q.options_hi, correctIndex:q.correct_index, explanationHi:q.explanation_hi, reviewNote:q.review_note, createdAt:q.created_at}));
+    }
+  } catch {}
+}
+async function syncTestsFromBackend(){
+  try{
+    const res = await fetch(`${BACKEND_URL}/api/tests`);
+    const data = await res.json();
+    if(res.ok && Array.isArray(data.tests)) remoteTests = data.tests;
+  } catch {}
+}
+async function checkHealth(){
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/health`);
+    const data = await res.json();
+    if(res.ok && data.ok){
+      aiConfigured = !!data.aiConfigured;
+      dbConfigured = !!data.dbConfigured;
+      $('apiStatus').textContent = aiConfigured ? 'Live AI connected' : 'Backend connected, AI key not set';
+      $('generatorMode').textContent = aiConfigured ? 'Live AI (Gemini)' : 'Demo (AI key missing)';
+      if ($('connectionStatus')) $('connectionStatus').innerHTML = `<span class="connection-dot" style="background:#2fbf71"></span><div><b>Backend connected</b><small>${BACKEND_URL} — AI: ${aiConfigured?'ready':'not configured'} · Database: ${dbConfigured?'connected (Supabase)':'not configured'}</small></div>`;
+      if (dbConfigured) { await syncQuestionsFromBackend(); await syncTestsFromBackend(); renderDashboard(); if(document.getElementById('page-questions').classList.contains('active')) renderQuestions(); if(document.getElementById('page-tests').classList.contains('active')) renderTests(); }
+      return;
+    }
+    throw new Error('Backend not healthy');
+  } catch {
+    aiConfigured = false; dbConfigured = false;
+    $('apiStatus').textContent = 'Demo mode (backend unreachable)';
+    $('generatorMode').textContent = 'Demo (backend unreachable)';
+    if ($('connectionStatus')) $('connectionStatus').innerHTML = `<span class="connection-dot"></span><div><b>Backend unreachable</b><small>Could not reach ${BACKEND_URL}. It may be waking up from sleep (free hosting) — reload in a moment, or continue in demo mode.</small></div>`;
+  }
+}
 $('clearData').addEventListener('click',()=>{if(confirm('Clear all local demo questions, tests and activity from this browser?')){['questions','tests','runs'].forEach(k=>localStorage.removeItem('asp_'+k));renderDashboard();renderQuestions();renderTests();toast('Local demo data cleared.');}});
 $('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
 renderDashboard();checkHealth();
