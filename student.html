@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b36"><title>AIStudyWala | Student Portal</title>
-  <link rel="stylesheet" href="/styles.css?v=1796756757">
+  <link rel="stylesheet" href="/styles.css?v=1796757800">
   <style>
     body{background:var(--bg)}
     .student-shell{max-width:980px;margin:0 auto;padding:30px 20px 60px}
@@ -31,10 +31,6 @@
     .quiz-opt.wrong{border-color:#f5d8d4;background:#fff4f2;color:#bd594d;font-weight:600}
     .result-score{text-align:center;padding:30px 10px}
     .result-score strong{font:800 40px Manrope;display:block;color:#7666e6}
-    .topline{display:flex;gap:10px;align-items:center}
-    .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
-    .tab-btn{border:1px solid #e4e8f0;background:#fff;color:#657188;border-radius:20px;padding:8px 14px;font-size:11px;font-weight:700}
-    .tab-btn.active{background:#7666e6;color:#fff;border-color:#7666e6}
     .quiz-layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
     .quiz-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
     .timer-pill{background:#17233d;color:#fff;font:800 14px Manrope;padding:8px 16px;border-radius:9px;letter-spacing:.5px}
@@ -61,6 +57,7 @@
     .explain-card .ans-row.ok{color:#25845d}
     .explain-card .ans-row.bad{color:#bd594d}
     .weak-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f2f6;font-size:11px}
+    .weak-row:last-child{border-bottom:0}
     .weak-row b{color:#39465d}
     .weak-row span{color:#bd594d;font-weight:700}
     .bar-chart{display:flex;align-items:end;gap:8px;height:150px;padding:10px 4px}
@@ -70,19 +67,36 @@
     .bar-col .date{font-size:7px;color:#aab1bf;margin-top:2px;text-align:center}
     .course-card{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid #edf0f5;border-radius:10px;margin-bottom:9px}
     .course-card b{font-size:12px;color:#26334c}
+    /* ---- Dashboard additions: AI assistant + subject grid ---- */
+    .ai-box{display:flex;flex-direction:column;gap:12px}
+    .ai-messages{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;padding-right:4px}
+    .ai-msg{font-size:11px;line-height:1.7;padding:10px 13px;border-radius:12px;max-width:92%}
+    .ai-msg.bot{background:#f6f4ff;color:#4a3f8f;border:1px solid #ebe7ff;align-self:flex-start;border-bottom-left-radius:3px}
+    .ai-msg.user{background:#17233d;color:#fff;align-self:flex-end;border-bottom-right-radius:3px}
+    .ai-msg .hindi{display:block;margin-top:6px;color:#7d74b0;font-size:10px}
+    .ai-msg.user .hindi{color:#b9c0d8}
+    .ai-input-row{display:flex;gap:8px}
+    .ai-input-row input{flex:1;height:42px;border:1px solid #e4e8f0;border-radius:10px;padding:0 14px;font-size:12px;outline:none}
+    .ai-input-row input:focus{border-color:#988cf0;box-shadow:0 0 0 3px #8c7ded17}
+    .ai-input-row button{width:42px;height:42px;border-radius:10px;font-size:15px;display:grid;place-items:center;padding:0}
+    .ai-chip-row{display:flex;gap:7px;flex-wrap:wrap}
+    .ai-chip{border:1px solid #e4e8f0;background:#fff;color:#657188;border-radius:20px;padding:7px 12px;font-size:10px;font-weight:700}
+    .ai-chip:hover{border-color:#c9c2ff;background:#f8f7ff}
+    .subject-card{position:relative;text-align:left;border:1px solid #edf0f6;border-radius:10px;background:#fff;padding:14px;min-height:84px}
+    .subject-card:hover{border-color:#c9c2ff;background:#fcfbff}
+    .subject-card b{display:block;font-size:11px;color:#26334c}
+    .subject-card .subj-pct{display:inline-block;margin-top:8px;font-size:9px;font-weight:700;padding:4px 8px;border-radius:20px;background:#f0edff;color:#7161dc}
+    .subject-card .subj-pct.na{background:#f3f4f7;color:#9aa3b2}
+    .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
   </style>
 </head>
 <body>
-  <div class="student-shell">
+  <!-- ---- Auth screen (shown when signed out) ---- -->
+  <div class="student-shell" id="authShell">
     <div class="student-top">
       <a class="student-brand" href="/student.html"><span class="brand-mark">A</span> AIStudyWala <span style="color:#8b7bed">Students</span></a>
-      <div class="topline">
-        <span id="whoami" style="font-size:10px;color:#8993a5"></span>
-        <button class="secondary" id="logoutBtn" hidden>Log out</button>
-        <a class="secondary" href="/index.html" style="text-decoration:none;padding:9px 13px;border-radius:9px;font-size:11px;font-weight:700;color:#59657c">Admin ↗</a>
-      </div>
+      <a class="secondary" href="/index.html" style="text-decoration:none;padding:9px 13px;border-radius:9px;font-size:11px;font-weight:700;color:#59657c">Admin ↗</a>
     </div>
-
     <section id="authView">
       <div class="panel auth-card">
         <h2 id="authTitle">Student login</h2>
@@ -98,46 +112,138 @@
         </div>
       </div>
     </section>
+  </div>
 
-    <section id="appView" hidden>
-      <div class="tabs" id="tabBar">
-        <button class="tab-btn" data-tab="tests">📝 Practice tests</button>
-        <button class="tab-btn" data-tab="courses">📚 My courses</button>
-        <button class="tab-btn" data-tab="daily">☀ Daily practice</button>
-        <button class="tab-btn" data-tab="history">◷ Test history</button>
-        <button class="tab-btn" data-tab="performance">📈 Performance</button>
-        <button class="tab-btn" data-tab="profile">⚙ My profile</button>
+  <!-- ---- App shell (sidebar + dashboard, shown after sign-in) ---- -->
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" data-page="dashboard"><span class="brand-mark">A</span><span>AIStudy<span class="brand-accent">Wala</span><small>STUDENT PORTAL</small></span></a>
+      <div class="side-label">LEARN</div>
+      <nav>
+        <button class="nav-item active" data-page="dashboard"><span>▦</span> Dashboard</button>
+        <button class="nav-item" data-page="courses"><span>📚</span> My Courses</button>
+        <button class="nav-item" data-page="daily"><span>☀</span> Daily Practice</button>
+        <button class="nav-item" data-page="tests"><span>📝</span> Practice Tests</button>
+        <button class="nav-item" data-page="history"><span>◷</span> Test History</button>
+        <button class="nav-item" data-page="performance"><span>📈</span> Performance</button>
+      </nav>
+      <div class="side-label">ACCOUNT</div>
+      <nav>
+        <button class="nav-item" data-page="profile"><span>⚙</span> My Profile</button>
+        <a class="nav-item" href="/index.html"><span>🎓</span> Admin ↗</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="plan-card"><span class="plan-pill">KEEP GOING</span><strong id="streakLine">0-day streak</strong><p>Practice a little every day to climb your class rank.</p></div>
+        <div class="admin-user"><div class="avatar" id="sideAvatar">S</div><div><strong id="whoami">Student</strong><small>Signed in</small></div><span class="online-dot"></span></div>
+        <button class="secondary" id="logoutBtn" style="width:100%;margin-top:12px">Log out</button>
       </div>
+    </aside>
 
-      <div id="tab-tests" class="tab-pane">
-        <div class="section-heading"><div><h2>Practice tests</h2><p>Pick a test to start. Questions are drawn from the published question bank.</p></div></div>
-        <div id="testCards"></div>
-      </div>
+    <main class="main-area">
+      <header class="topbar">
+        <div><div class="crumb">AIStudyWala Students <span>/</span> <b id="crumbPage">Dashboard</b></div><div class="welcome" id="pageTitle">Hi there <span>✦</span></div></div>
+        <div class="top-actions">
+          <span class="status"><i></i><span>Live</span></span>
+          <button class="icon-button" title="Notifications">♧</button>
+          <div class="avatar" id="topAvatar">S</div>
+        </div>
+      </header>
 
-      <div id="tab-courses" class="tab-pane" hidden>
-        <div class="section-heading"><div><h2>My courses</h2><p id="coursesSubtitle">Subjects for your class.</p></div></div>
+      <!-- ---- Dashboard ---- -->
+      <section class="page active" id="page-dashboard">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">YOUR LEARNING SPACE</div>
+            <h1 id="heroGreeting">Good morning!<br><em>Learn today. Lead tomorrow.</em></h1>
+            <p id="heroSub">Pick up where you left off, or start today's practice chapter.</p>
+            <button class="primary" data-page="daily">☀&nbsp; Start today's practice <span>→</span></button>
+          </div>
+          <div class="hero-art">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="book-illustration"><div class="book-spine"></div><div class="book-face"><span>A+</span><b>LEARN<br>BETTER</b><small>STUDY • PRACTICE • EXCEL</small></div></div>
+            <div class="floating-chip chip-top">✦ AI tutor</div><div class="floating-chip chip-bottom">✓ Track progress</div>
+          </div>
+        </div>
+
+        <div class="section-heading"><div><h2>Ask AI — your study assistant</h2><p>Stuck on a doubt? Ask in Hindi or English, any time.</p></div></div>
+        <div class="panel ai-box">
+          <div class="ai-messages" id="aiMessages">
+            <div class="ai-msg bot">Hi! I'm your AI study assistant. Ask me to explain a topic, solve a doubt, or summarize something from your chapter.</div>
+          </div>
+          <form id="aiForm" class="ai-input-row">
+            <input id="aiInput" placeholder="Ask anything about your subjects..." autocomplete="off" maxlength="500">
+            <button class="primary" type="submit" id="aiSendBtn">➤</button>
+          </form>
+          <div class="ai-chip-row">
+            <button type="button" class="ai-chip" data-q="Explain this topic simply: ">Explain a topic</button>
+            <button type="button" class="ai-chip" data-q="Solve this question and show the steps: ">Solve a question</button>
+            <button type="button" class="ai-chip" data-q="Quiz me with one question on: ">Quiz me on a topic</button>
+          </div>
+        </div>
+
+        <div class="section-heading"><div><h2>Your stats</h2><p>Based on your test attempts so far.</p></div><span class="date-label" id="todayLabel"></span></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-icon purple">📝</div><span>Tests taken</span><strong id="statTestsTaken">0</strong><small>All time</small></article>
+          <article class="stat-card"><div class="stat-icon blue">🎯</div><span>Average score</span><strong id="statAvgScore">—</strong><small>Across all attempts</small></article>
+          <article class="stat-card"><div class="stat-icon green">⭐</div><span id="statBestSubjectLabel">Best subject</span><strong id="statBestSubject">—</strong><small id="statBestSubjectPct"></small></article>
+          <article class="stat-card"><div class="stat-icon orange">🔥</div><span>Day streak</span><strong id="statStreak">0</strong><small>Daily practice</small></article>
+        </div>
+
+        <div class="section-heading"><div><h2>My subjects</h2><p id="dashSubjectsSub">Subjects for your class.</p></div><button class="text-button" data-page="courses">View all →</button></div>
+        <div class="subject-grid" id="dashSubjectGrid"></div>
+
+        <div class="dashboard-grid">
+          <article class="panel">
+            <div class="panel-head"><div><h3>Progress overview</h3><p>Your last 10 attempts.</p></div></div>
+            <div class="bar-chart" id="dashPerfChart"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h3>Weak topic suggestions</h3><p>Lowest-scoring chapters — worth a revisit.</p></div></div>
+            <div id="dashWeakChapters"></div>
+          </article>
+        </div>
+
+        <div class="panel activity-panel">
+          <div class="panel-head"><div><h3>Recent test history</h3><p>Your latest attempts.</p></div><button class="text-button" data-page="history">View all →</button></div>
+          <div id="dashRecentAttempts" class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>
+        </div>
+      </section>
+
+      <!-- ---- My Courses ---- -->
+      <section class="page" id="page-courses">
+        <div class="page-intro"><div class="eyebrow">LEARN</div><h1>My <em>Courses</em></h1><p id="coursesSubtitle">Subjects for your class.</p></div>
         <div id="courseCards"></div>
-      </div>
+      </section>
 
-      <div id="tab-daily" class="tab-pane" hidden>
-        <div class="section-heading"><div><h2>Daily practice</h2><p>A new chapter every day — no timer, just practice.</p></div></div>
+      <!-- ---- Daily Practice ---- -->
+      <section class="page" id="page-daily">
+        <div class="page-intro"><div class="eyebrow">LEARN</div><h1>Daily <em>Practice</em></h1><p>A new chapter every day — no timer, just practice.</p></div>
         <div class="panel" id="dailyPanel"></div>
-      </div>
+      </section>
 
-      <div id="tab-history" class="tab-pane" hidden>
-        <div class="section-heading"><div><h2>Test history</h2></div></div>
+      <!-- ---- Practice Tests ---- -->
+      <section class="page" id="page-tests">
+        <div class="page-intro"><div class="eyebrow">ASSESSMENT</div><h1>Practice <em>Tests</em></h1><p>Pick a test to start. Questions are drawn from the published question bank.</p></div>
+        <div id="testCards"></div>
+      </section>
+
+      <!-- ---- Test History ---- -->
+      <section class="page" id="page-history">
+        <div class="page-intro"><div class="eyebrow">PROGRESS</div><h1>Test <em>History</em></h1></div>
         <div id="attemptRows" class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>
-      </div>
+      </section>
 
-      <div id="tab-performance" class="tab-pane" hidden>
-        <div class="section-heading"><div><h2>Performance</h2><p>How your scores have moved over your last attempts.</p></div></div>
+      <!-- ---- Performance ---- -->
+      <section class="page" id="page-performance">
+        <div class="page-intro"><div class="eyebrow">PROGRESS</div><h1><em>Performance</em></h1><p>How your scores have moved over your last attempts.</p></div>
         <div class="panel"><div class="bar-chart" id="perfChart"></div></div>
         <div class="section-heading" style="margin-top:24px"><div><h2>Weak chapters</h2><p>Lowest average score by chapter — worth another look.</p></div></div>
         <div class="panel" id="weakChapters"></div>
-      </div>
+      </section>
 
-      <div id="tab-profile" class="tab-pane" hidden>
-        <div class="section-heading"><div><h2>My profile</h2><p>Your board and class, used to pick your courses and daily practice.</p></div></div>
+      <!-- ---- My Profile ---- -->
+      <section class="page" id="page-profile">
+        <div class="page-intro"><div class="eyebrow">ACCOUNT</div><h1>My <em>Profile</em></h1><p>Your board and class, used to pick your courses and daily practice.</p></div>
         <div class="panel" style="max-width:420px">
           <form id="profileForm">
             <div class="auth-field"><label>Board</label><select id="profileBoard"></select></div>
@@ -145,18 +251,20 @@
             <button class="primary" type="submit">Save profile</button>
           </form>
         </div>
-      </div>
+      </section>
 
-      <div id="instructionsView" class="tab-pane" hidden>
+      <!-- ---- Instructions (pre-test) ---- -->
+      <section class="page" id="page-instructions">
         <div class="panel">
           <h2 id="instrTitle">Test</h2>
           <p id="instrMeta" style="color:var(--muted);font-size:11px"></p>
           <div class="instructions-box" id="instrText"></div>
           <div class="form-actions"><button class="secondary" id="instrBack">← Back</button><button class="primary" id="instrStart">I have read the instructions — Start test →</button></div>
         </div>
-      </div>
+      </section>
 
-      <div id="quizView" class="tab-pane" hidden>
+      <!-- ---- Quiz (test-taking) ---- -->
+      <section class="page" id="page-quiz">
         <div class="quiz-top">
           <div><h2 id="quizTitle" style="margin:0">Test</h2><p id="quizMeta" style="margin:4px 0 0;color:var(--muted);font-size:11px"></p></div>
           <div style="display:flex;gap:10px;align-items:center"><span class="timer-pill" id="timerPill">00:00</span><button class="secondary" id="quitQuiz">Exit</button></div>
@@ -181,9 +289,10 @@
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div id="resultView" class="tab-pane" hidden>
+      <!-- ---- Result ---- -->
+      <section class="page" id="page-result">
         <div class="panel result-score">
           <strong id="resultScore">0/0</strong>
           <p id="resultNote">Nice work.</p>
@@ -195,12 +304,15 @@
         </div>
         <div class="section-heading" style="margin-top:22px"><div><h2>Answers &amp; explanations</h2></div></div>
         <div id="resultExplain"></div>
-      </div>
-    </section>
+      </section>
+
+      <footer class="footer">AIStudyWala <span>•</span> Student Portal</footer>
+    </main>
   </div>
+
   <div class="toast" id="toast" role="status"></div>
-  <script src="/curriculum-data.js?v=1796756757"></script>
+  <script src="/curriculum-data.js?v=1796757800"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script src="/student.js?v=1796756757"></script>
+  <script src="/student.js?v=1796757800"></script>
 </body></html>

@@ -22,3 +22,8 @@ tr.clickable{cursor:pointer}
 tr.clickable:hover td{background:#faf9ff}
 .status-pill.rejected,.level.rejected{background:#fff4f2;color:#bd594d}
 .status-pill.needsreview{background:#fff4e6;color:#b47c32}
+.activity-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #f0f2f6}
+.activity-row:last-child{border-bottom:0}
+.activity-dot{width:30px;height:30px;flex:none;border-radius:50%;background:#f0edff;color:#7666e6;display:grid;place-items:center;font-size:13px}
+.activity-row b{font-size:11px;color:#39465d;display:block}
+.activity-row small{font-size:9px;color:#8993a5;display:block;margin-top:3px}

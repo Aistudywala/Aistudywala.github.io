@@ -18,11 +18,12 @@ let qIndex = 0;
 let answers = {}, marked = {}, visited = {};
 let timerId = null, remainingSeconds = 0;
 let lastResult = null;      // kept for the PDF report / certificate
+let allAttempts = [];
+let aiBusy = false;
 
 function toast(message) { const el=$('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(window.__t); window.__t=setTimeout(()=>el.classList.remove('show'),3200); }
 function escapeHtml(s='') { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function showError(msg) { const el = $('authError'); el.textContent = msg; el.style.display = msg ? 'block' : 'none'; }
-function showPane(id) { document.querySelectorAll('.tab-pane').forEach(p => p.hidden = (p.id !== id)); }
 
 function setAuthMode(signup) {
   isSignup = signup;
@@ -63,29 +64,39 @@ $('authForm').addEventListener('submit', async (e) => {
 $('logoutBtn').addEventListener('click', async () => {
   await sb.auth.signOut();
   session = null;
-  $('appView').hidden = true; $('authView').hidden = false; $('logoutBtn').hidden = true;
-  $('whoami').textContent = '';
+  $('appShell').hidden = true; $('authShell').hidden = false;
 });
 
-// ---- Tabs ----
-document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-  const tab = btn.dataset.tab;
-  showPane('tab-' + tab);
-  if (tab === 'courses') renderCourses();
-  if (tab === 'daily') renderDailyPanel();
-  if (tab === 'history') loadAttempts();
-  if (tab === 'performance') renderPerformance();
-  if (tab === 'profile') loadProfileForm();
-}));
+// ---- Page navigation (mirrors the admin dashboard's sidebar pattern) ----
+function go(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  const titles = { dashboard: 'Dashboard', courses: 'My Courses', daily: 'Daily Practice', tests: 'Practice Tests', history: 'Test History', performance: 'Performance', profile: 'My Profile' };
+  if (titles[page]) { $('crumbPage').textContent = titles[page]; }
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'courses') renderCourses();
+  if (page === 'daily') renderDailyPanel();
+  if (page === 'tests') loadTests();
+  if (page === 'history') loadAttempts();
+  if (page === 'performance') renderPerformance();
+  if (page === 'profile') loadProfileForm();
+}
+document.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); go(b.dataset.page); }));
 
 async function enterApp() {
-  $('authView').hidden = true; $('appView').hidden = false; $('logoutBtn').hidden = false;
-  $('whoami').textContent = session.user.email;
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'tests'));
-  showPane('tab-tests');
-  await loadTests();
+  $('authShell').hidden = true; $('appShell').hidden = false;
+  const email = session.user.email || 'Student';
+  const initial = email[0].toUpperCase();
+  $('whoami').textContent = email;
+  $('sideAvatar').textContent = initial;
+  $('topAvatar').textContent = initial;
+  const h = new Date().getHours();
+  const timeGreeting = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('pageTitle').innerHTML = `${timeGreeting}, ${escapeHtml(email.split('@')[0])} <span>✦</span>`;
+  $('todayLabel').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  await Promise.all([loadTests(), loadAttempts()]);
   loadProfileForm();
+  go('dashboard');
 }
 
 // ---- Profile (board + class, stored in Supabase Auth user metadata) ----
@@ -107,6 +118,7 @@ $('profileForm').addEventListener('submit', async e => {
     const { data } = await sb.auth.getSession();
     session = data.session;
     toast('Profile saved.');
+    renderDashboard();
   } catch (err) { toast('Could not save profile: ' + (err.message || 'unknown error')); }
 });
 
@@ -212,9 +224,9 @@ function openInstructions() {
   $('instrTitle').textContent = activeTest.title;
   $('instrMeta').textContent = `${quizQuestions.length} question(s)${activeTest.duration ? ' · ' + activeTest.duration + ' minutes' : ' · no time limit'}`;
   $('instrText').textContent = activeTest.instructions || defaultInstructions(activeTest);
-  showPane('instructionsView');
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-instructions'));
 }
-$('instrBack').addEventListener('click', () => { document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab==='tests')); showPane('tab-tests'); });
+$('instrBack').addEventListener('click', () => go('tests'));
 $('instrStart').addEventListener('click', beginQuiz);
 
 // ---- Quiz engine: palette, timer, mark-for-review, auto-save, auto-submit ----
@@ -237,7 +249,7 @@ function beginQuiz() {
   answers = {}; marked = {}; visited = {}; qIndex = 0;
   remainingSeconds = activeTest.duration ? activeTest.duration * 60 : 0;
   restoreProgress();
-  showPane('quizView');
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-quiz'));
   renderPalette(); renderQuestion();
   clearInterval(timerId);
   if (activeTest.duration) {
@@ -292,8 +304,7 @@ $('nextQ').addEventListener('click', () => { saveProgress(); if (qIndex < quizQu
 $('quitQuiz').addEventListener('click', () => {
   if (!confirm('Exit this test? Your progress is saved and you can resume later.')) return;
   clearInterval(timerId);
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab==='tests'));
-  showPane('tab-tests');
+  go('tests');
 });
 $('submitQuiz').addEventListener('click', () => {
   const unanswered = quizQuestions.length - Object.keys(answers).length;
@@ -320,12 +331,13 @@ async function submitTest(auto) {
   } catch {}
   try { localStorage.removeItem(autosaveKey()); } catch {}
   lastResult = { test: activeTest, breakdown, score, total, when: new Date() };
+  await loadAttempts();
   showResult();
 }
 
 function showResult() {
   const { test, breakdown, score, total } = lastResult;
-  showPane('resultView');
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-result'));
   $('resultScore').textContent = `${score}/${total}`;
   const pct = total ? Math.round(score / total * 100) : 0;
   $('resultNote').textContent = pct === 100 ? 'Perfect score!' : pct >= 60 ? `Good job — ${pct}%. Keep practicing.` : `${pct}%. Review the explanations below and try again.`;
@@ -338,38 +350,32 @@ function showResult() {
       ${q.explanation ? `<div class="explanation" style="margin-top:8px"><b>Explanation</b><p>${escapeHtml(q.explanation)}</p>${q.explanation_hi?`<p class="hindi">${escapeHtml(q.explanation_hi)}</p>`:''}</div>` : ''}
     </div>`).join('');
 }
-$('resultBack').addEventListener('click', () => {
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab==='tests'));
-  showPane('tab-tests'); loadTests();
-});
+$('resultBack').addEventListener('click', () => go('tests'));
 
 // ---- Test history ----
-let allAttempts = [];
 async function loadAttempts() {
-  const box = $('attemptRows');
   try {
     const res = await fetch(`${BACKEND_URL}/api/attempts/me`, { headers: { Authorization: `Bearer ${session.access_token}` } });
     const data = await res.json();
     allAttempts = res.ok && Array.isArray(data.attempts) ? data.attempts : [];
   } catch { allAttempts = []; }
+  const box = $('attemptRows');
   box.innerHTML = allAttempts.length ? allAttempts.map(a => {
     const pct = a.total ? Math.round(a.score / a.total * 100) : 0;
     return `<div class="activity-row"><span class="activity-dot">✓</span><div><b>${escapeHtml(a.subject)}${a.chapter?' · '+escapeHtml(a.chapter):''} · Class ${escapeHtml(String(a.grade))}</b><small>${escapeHtml(new Date(a.created_at).toLocaleString())} · Score ${a.score}/${a.total} (${pct}%)</small></div></div>`;
   }).join('') : '<div class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>';
 }
 
-// ---- Performance (bar chart) + weak chapter analysis ----
-function renderPerformance() {
-  const recent = allAttempts.slice().reverse().slice(-10);
-  if (!recent.length) {
-    $('perfChart').innerHTML = '<div class="empty-state compact"><span>📈</span><b>No attempts yet</b><small>Take a test to see your progress here.</small></div>';
-  } else {
-    $('perfChart').innerHTML = recent.map(a => {
-      const pct = a.total ? Math.round(a.score / a.total * 100) : 0;
-      const d = new Date(a.created_at);
-      return `<div class="bar-col"><span class="pct">${pct}%</span><div class="bar" style="height:${Math.max(3, pct)}%"></div><span class="date">${d.getDate()}/${d.getMonth()+1}</span></div>`;
-    }).join('');
-  }
+// ---- Performance chart + weak chapter analysis (shared by Dashboard and Performance page) ----
+function perfBarsHtml(recent) {
+  if (!recent.length) return '<div class="empty-state compact"><span>📈</span><b>No attempts yet</b><small>Take a test to see your progress here.</small></div>';
+  return recent.map(a => {
+    const pct = a.total ? Math.round(a.score / a.total * 100) : 0;
+    const d = new Date(a.created_at);
+    return `<div class="bar-col"><span class="pct">${pct}%</span><div class="bar" style="height:${Math.max(3, pct)}%"></div><span class="date">${d.getDate()}/${d.getMonth()+1}</span></div>`;
+  }).join('');
+}
+function weakChapterRows() {
   const byChapter = {};
   allAttempts.forEach(a => {
     const key = a.chapter || a.subject;
@@ -377,10 +383,122 @@ function renderPerformance() {
     if (!byChapter[key]) byChapter[key] = { score: 0, total: 0 };
     byChapter[key].score += a.score; byChapter[key].total += a.total;
   });
-  const rows = Object.entries(byChapter).map(([chapter, v]) => ({ chapter, pct: Math.round(v.score / v.total * 100) })).sort((a, b) => a.pct - b.pct).slice(0, 5);
-  $('weakChapters').innerHTML = rows.length ? rows.map(r => `<div class="weak-row"><b>${escapeHtml(r.chapter)}</b><span>${r.pct}%</span></div>`).join('')
+  return Object.entries(byChapter).map(([chapter, v]) => ({ chapter, pct: Math.round(v.score / v.total * 100) })).sort((a, b) => a.pct - b.pct).slice(0, 5);
+}
+function weakChaptersHtml(rows) {
+  return rows.length ? rows.map(r => `<div class="weak-row"><b>${escapeHtml(r.chapter)}</b><span>${r.pct}%</span></div>`).join('')
     : '<div class="empty-state compact"><span>◷</span><b>Not enough data yet</b><small>Attempt a few tests across chapters to see weak areas here.</small></div>';
 }
+function renderPerformance() {
+  const recent = allAttempts.slice().reverse().slice(-10);
+  $('perfChart').innerHTML = perfBarsHtml(recent);
+  $('weakChapters').innerHTML = weakChaptersHtml(weakChapterRows());
+}
+
+// ---- Dashboard (stats, subject grid, mini-charts, recent activity) ----
+function computeStreak() {
+  const days = new Set(allAttempts.map(a => new Date(a.created_at).toDateString()));
+  let streak = 0;
+  let cursor = new Date();
+  // A streak counts back from today (or yesterday, if nothing logged yet today).
+  if (!days.has(cursor.toDateString())) cursor.setDate(cursor.getDate() - 1);
+  while (days.has(cursor.toDateString())) { streak++; cursor.setDate(cursor.getDate() - 1); }
+  return streak;
+}
+function renderDashboard() {
+  const p = studentProfile();
+  const totalAttempts = allAttempts.length;
+  $('statTestsTaken').textContent = String(totalAttempts);
+
+  const sumScore = allAttempts.reduce((s, a) => s + (a.total ? a.score / a.total : 0), 0);
+  const avgPct = totalAttempts ? Math.round((sumScore / totalAttempts) * 100) : null;
+  $('statAvgScore').textContent = avgPct == null ? '—' : avgPct + '%';
+
+  const bySubject = {};
+  allAttempts.forEach(a => {
+    if (!a.subject || !a.total) return;
+    if (!bySubject[a.subject]) bySubject[a.subject] = { score: 0, total: 0 };
+    bySubject[a.subject].score += a.score; bySubject[a.subject].total += a.total;
+  });
+  const subjectRows = Object.entries(bySubject).map(([subject, v]) => ({ subject, pct: Math.round(v.score / v.total * 100) })).sort((a, b) => b.pct - a.pct);
+  if (subjectRows.length) {
+    $('statBestSubjectLabel').textContent = 'Best subject';
+    $('statBestSubject').textContent = subjectRows[0].subject;
+    $('statBestSubjectPct').textContent = subjectRows[0].pct + '% average';
+  } else {
+    $('statBestSubjectLabel').textContent = 'Best subject';
+    $('statBestSubject').textContent = '—';
+    $('statBestSubjectPct').textContent = 'Take a test to see this';
+  }
+
+  const streak = computeStreak();
+  $('statStreak').textContent = String(streak);
+  $('streakLine').textContent = streak > 0 ? `${streak}-day streak 🔥` : 'Start your streak today';
+
+  $('dashSubjectsSub').textContent = `Subjects for Class ${p.grade} (${p.board}).`;
+  const subjects = subjectsForGrade(p.grade);
+  $('dashSubjectGrid').innerHTML = subjects.map(s => {
+    const row = bySubject[s];
+    const pct = row && row.total ? Math.round(row.score / row.total * 100) : null;
+    return `<button type="button" class="subject-card" data-subject="${escapeHtml(s)}">
+      <b>${escapeHtml(s)}</b>
+      <span class="subj-pct ${pct == null ? 'na' : ''}">${pct == null ? 'Not attempted' : pct + '% avg'}</span>
+    </button>`;
+  }).join('');
+  $('dashSubjectGrid').querySelectorAll('button[data-subject]').forEach(b => b.addEventListener('click', () => {
+    const subject = b.dataset.subject;
+    const chapters = CURRICULUM.getChapters(Number(p.grade), subject) || [];
+    const chapter = chapters.length ? chapters[dayOfYear() % chapters.length].chapter : null;
+    startDailyPractice(subject, chapter);
+  }));
+
+  const recent = allAttempts.slice().reverse().slice(-10);
+  $('dashPerfChart').innerHTML = perfBarsHtml(recent);
+  $('dashWeakChapters').innerHTML = weakChaptersHtml(weakChapterRows());
+
+  const last5 = allAttempts.slice(0, 5);
+  $('dashRecentAttempts').innerHTML = last5.length ? last5.map(a => {
+    const pct = a.total ? Math.round(a.score / a.total * 100) : 0;
+    return `<div class="activity-row"><span class="activity-dot">✓</span><div><b>${escapeHtml(a.subject)}${a.chapter?' · '+escapeHtml(a.chapter):''} · Class ${escapeHtml(String(a.grade))}</b><small>${escapeHtml(new Date(a.created_at).toLocaleString())} · Score ${a.score}/${a.total} (${pct}%)</small></div></div>`;
+  }).join('') : '<div class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>';
+}
+
+// ---- AI Study Assistant (Ask AI box on the dashboard) ----
+function addAiMessage(role, text, textHi) {
+  const box = $('aiMessages');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + (role === 'user' ? 'user' : 'bot');
+  div.innerHTML = escapeHtml(text).replace(/\n/g, '<br>') + (textHi ? `<span class="hindi">${escapeHtml(textHi).replace(/\n/g, '<br>')}</span>` : '');
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+$('aiForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (aiBusy) return;
+  const question = $('aiInput').value.trim();
+  if (!question) return;
+  addAiMessage('user', question);
+  $('aiInput').value = '';
+  aiBusy = true; $('aiSendBtn').disabled = true; $('aiSendBtn').textContent = '…';
+  try {
+    const p = studentProfile();
+    const res = await fetch(`${BACKEND_URL}/api/ask`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, board: p.board, grade: p.grade, language: 'Hindi + English' })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not get an answer right now.');
+    addAiMessage('bot', data.answer, data.answerHi);
+  } catch (err) {
+    addAiMessage('bot', "Sorry, I couldn't answer that right now (" + (err.message || 'unknown error') + "). Please try again in a moment.");
+  } finally {
+    aiBusy = false; $('aiSendBtn').disabled = false; $('aiSendBtn').textContent = '➤';
+  }
+});
+document.querySelectorAll('.ai-chip').forEach(chip => chip.addEventListener('click', () => {
+  $('aiInput').value = chip.dataset.q;
+  $('aiInput').focus();
+}));
 
 // ---- PDF report + certificate (jsPDF) ----
 function getJsPDF() { return window.jspdf && window.jspdf.jsPDF; }
