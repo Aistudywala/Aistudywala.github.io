@@ -95,43 +95,38 @@
 </head>
 <body>
   <!-- ---- Public homepage (shown first, signed-out visitors can browse freely) ---- -->
-  <div id="landingShell">
-    <header style="max-width:1060px;margin:0 auto;padding:22px 20px;display:flex;align-items:center;justify-content:space-between">
+  <div id="landingShell" style="max-width:1100px;margin:0 auto;padding:22px 24px 50px">
+    <header style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px">
       <a class="student-brand" href="/index.html"><span class="brand-mark">A</span> AIStudyWala</a>
-      <button class="primary" id="goStudentLogin" type="button" style="font-size:11px;padding:11px 18px">Login</button>
+      <button id="goStudentLogin" type="button" style="background:none;border:0;color:#59657c;font-size:12px;font-weight:700;cursor:pointer;padding:8px 10px">Login &rarr;</button>
     </header>
 
-    <section style="max-width:1060px;margin:0 auto;padding:30px 20px 10px;text-align:center">
-      <span class="eyebrow" style="color:#7566df;display:block;margin-bottom:10px">CLASS 6&ndash;12 &middot; HINDI + ENGLISH &middot; CBSE &amp; STATE BOARDS</span>
-      <h1 style="font:800 clamp(26px,4vw,40px)/1.2 Manrope;letter-spacing:-1px;color:#17233d;margin:0 0 14px">Practice smarter with <em style="font-style:normal;color:#7666e6">AIStudyWala</em></h1>
-      <p style="color:var(--muted);font-size:13px;line-height:1.8;max-width:620px;margin:0 auto 26px">Free chapter-wise practice tests, daily MCQs, notes and an AI doubt-solving tutor &mdash; built for Class 6 to 12 students, in Hindi and English.</p>
-      <button class="primary" id="heroStartBtn" type="button" style="padding:14px 28px;font-size:12px">Start practicing free &rarr;</button>
-    </section>
-
-    <section style="max-width:1060px;margin:0 auto;padding:36px 20px">
-      <div class="subject-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
-        <div class="panel" style="padding:20px">
-          <div class="stat-icon purple" style="margin-bottom:12px">✧</div>
-          <b style="display:block;font-size:12px;color:#26334c;margin-bottom:6px">AI-generated questions</b>
-          <span style="font-size:11px;color:#8993a5;line-height:1.6">Fresh MCQs, notes and short/long answers for every chapter, generated on demand.</span>
-        </div>
-        <div class="panel" style="padding:20px">
-          <div class="stat-icon blue" style="margin-bottom:12px">📝</div>
-          <b style="display:block;font-size:12px;color:#26334c;margin-bottom:6px">Timed practice tests</b>
-          <span style="font-size:11px;color:#8993a5;line-height:1.6">Full test engine with a question palette, timer and instant scoring.</span>
-        </div>
-        <div class="panel" style="padding:20px">
-          <div class="stat-icon green" style="margin-bottom:12px">☀</div>
-          <b style="display:block;font-size:12px;color:#26334c;margin-bottom:6px">Daily practice</b>
-          <span style="font-size:11px;color:#8993a5;line-height:1.6">A short daily set keeps your streak going and your basics sharp.</span>
-        </div>
-        <div class="panel" style="padding:20px">
-          <div class="stat-icon orange" style="margin-bottom:12px">📈</div>
-          <b style="display:block;font-size:12px;color:#26334c;margin-bottom:6px">Performance tracking</b>
-          <span style="font-size:11px;color:#8993a5;line-height:1.6">See your test history, weak topics and class rank at a glance.</span>
-        </div>
+    <div class="hero">
+      <div>
+        <div class="eyebrow">CLASS 6&ndash;12 &middot; HINDI + ENGLISH</div>
+        <h1>Practice smarter.<br><em>Score higher.</em></h1>
+        <p>Free chapter-wise practice tests, daily MCQs, notes and an AI doubt-solving tutor &mdash; aligned to CBSE and state boards.</p>
+        <button class="primary" id="heroStartBtn" type="button">Start practicing free <span>&rarr;</span></button>
       </div>
-    </section>
+      <div class="hero-art">
+        <div class="orbit orbit-one"></div>
+        <div class="orbit orbit-two"></div>
+        <div class="book-illustration">
+          <div class="book-spine"></div>
+          <div class="book-face"><span>A</span><b>LEARN<br>BETTER</b><small>STUDY &bull; PRACTICE &bull; EXCEL</small></div>
+        </div>
+        <div class="floating-chip chip-top">&#10022; AI powered</div>
+        <div class="floating-chip chip-bottom">&#10003; Free forever</div>
+      </div>
+    </div>
+
+    <div class="section-heading"><div><h2>Why students use AIStudyWala</h2><p>Everything you need for exam practice, in one place.</p></div></div>
+    <div class="stats-grid">
+      <article class="stat-card"><div class="stat-icon purple">&#10022;</div><span>AI-generated questions</span><strong style="font-size:13px">Fresh MCQs &amp; notes</strong><small>For every chapter, on demand</small></article>
+      <article class="stat-card"><div class="stat-icon blue">&#128221;</div><span>Timed practice tests</span><strong style="font-size:13px">Full test engine</strong><small>Palette, timer, instant scoring</small></article>
+      <article class="stat-card"><div class="stat-icon green">&#9728;</div><span>Daily practice</span><strong style="font-size:13px">Keep your streak</strong><small>A short set every day</small></article>
+      <article class="stat-card"><div class="stat-icon orange">&#128200;</div><span>Performance tracking</span><strong style="font-size:13px">See your progress</strong><small>History, weak topics, rank</small></article>
+    </div>
 
     <footer class="footer" style="max-width:1060px;margin:0 auto">
       <span>&copy; AIStudyWala</span>
