@@ -75,6 +75,113 @@ if (homeSearch) {
     if (e.key === 'Enter') { e.preventDefault(); toast('Sign in to search and start practicing'); openLogin(); }
   });
 }
+// ---- Landing-page guest previews: AI questions + AI tutor, no login ----
+// (The two clickable "trust-stat" badges in the hero.) Each preview is
+// hard-capped — the question quiz naturally stops at however many
+// /api/questions/public returns (max 10 requested); the AI tutor is capped
+// server-side at 5/day/IP by /api/ask/guest. Both end with a "create a free
+// account" call to action — openLogin() from above.
+let guestQuizList = [], guestQuizIndex = 0;
+$('trustQuizBtn')?.addEventListener('click', () => {
+  $('guestQuizModal').hidden = false;
+  $('guestQuizSetup').hidden = false; $('guestQuizPlay').hidden = true; $('guestQuizDone').hidden = true;
+});
+$('guestQuizCloseBtn')?.addEventListener('click', () => { $('guestQuizModal').hidden = true; });
+$('guestQuizStartBtn')?.addEventListener('click', async () => {
+  const btn = $('guestQuizStartBtn'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Loading…';
+  try {
+    const grade = $('guestQuizGrade').value;
+    const subject = $('guestQuizSubject').value;
+    const qs = new URLSearchParams({ grade, limit: '10' });
+    if (subject) qs.set('subject', subject);
+    const res = await fetch(`${BACKEND_URL}/api/questions/public?${qs.toString()}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not load questions');
+    guestQuizList = (data.questions || []).sort(() => Math.random() - 0.5).slice(0, 10);
+    if (!guestQuizList.length) { toast('No published questions for that class/subject yet — try another one.'); return; }
+    guestQuizIndex = 0;
+    $('guestQuizSetup').hidden = true; $('guestQuizPlay').hidden = false;
+    renderGuestQuizQuestion();
+  } catch (err) {
+    toast(err.message || 'Could not load questions right now.');
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
+});
+function renderGuestQuizQuestion() {
+  const q = guestQuizList[guestQuizIndex];
+  $('guestQuizProgress').textContent = `Question ${guestQuizIndex + 1} of ${guestQuizList.length}`;
+  $('guestQuizQText').textContent = q.question;
+  $('guestQuizExplain').hidden = true;
+  $('guestQuizNextBtn').disabled = true;
+  $('guestQuizNextBtn').textContent = guestQuizIndex === guestQuizList.length - 1 ? 'Finish →' : 'Next question →';
+  $('guestQuizOptions').innerHTML = (q.options || []).map((opt, i) =>
+    `<button type="button" class="secondary guest-quiz-opt" data-i="${i}" style="text-align:left;width:100%">${escapeHtml(opt)}</button>`
+  ).join('');
+  $('guestQuizOptions').querySelectorAll('.guest-quiz-opt').forEach(b => b.addEventListener('click', () => {
+    if ($('guestQuizNextBtn').disabled === false) return; // already answered
+    const picked = Number(b.dataset.i);
+    $('guestQuizOptions').querySelectorAll('.guest-quiz-opt').forEach((el, i) => {
+      if (i === q.correct_index) el.style.borderColor = '#b9e6d1', el.style.background = '#f1fbf6', el.style.color = '#25845d';
+      else if (i === picked) el.style.borderColor = '#f5d8d4', el.style.background = '#fff4f2', el.style.color = '#bd594d';
+    });
+    $('guestQuizExplain').hidden = false;
+    $('guestQuizExplain').innerHTML = `<b>${picked === q.correct_index ? 'Correct!' : 'Not quite.'}</b><p>${escapeHtml(q.explanation || '')}</p>`;
+    $('guestQuizNextBtn').disabled = false;
+  }));
+}
+$('guestQuizNextBtn')?.addEventListener('click', () => {
+  guestQuizIndex += 1;
+  if (guestQuizIndex >= guestQuizList.length) { $('guestQuizPlay').hidden = true; $('guestQuizDone').hidden = false; return; }
+  renderGuestQuizQuestion();
+});
+$('guestQuizLoginBtn')?.addEventListener('click', () => { $('guestQuizModal').hidden = true; openLogin(); });
+
+let guestAskUsed = 0;
+const GUEST_ASK_LIMIT = 5;
+$('trustAskBtn')?.addEventListener('click', () => { $('guestAskModal').hidden = false; });
+$('guestAskCloseBtn')?.addEventListener('click', () => { $('guestAskModal').hidden = true; });
+function guestAskAppend(role, text) {
+  const row = document.createElement('div');
+  row.style.cssText = role === 'me' ? 'align-self:flex-end;background:#f0edff;color:#342e76;padding:9px 12px;border-radius:10px;font-size:11px;max-width:85%' : 'align-self:flex-start;background:#f7f9fc;color:#39465d;padding:9px 12px;border-radius:10px;font-size:11px;max-width:85%;line-height:1.6';
+  row.textContent = text;
+  $('guestAskThread').appendChild(row);
+  $('guestAskThread').scrollTop = $('guestAskThread').scrollHeight;
+}
+$('guestAskSendBtn')?.addEventListener('click', async () => {
+  const input = $('guestAskInput');
+  const question = input.value.trim();
+  if (!question) { toast('Type a question first.'); return; }
+  if (guestAskUsed >= GUEST_ASK_LIMIT) return;
+  const btn = $('guestAskSendBtn'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Thinking…';
+  guestAskAppend('me', question);
+  input.value = '';
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/ask/guest`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, board: 'CBSE', grade: '9', language: 'Hindi + English' })
+    });
+    const data = await res.json();
+    if (res.status === 429 || data.limitReached) {
+      guestAskUsed = GUEST_ASK_LIMIT;
+      $('guestAskCounter').textContent = `${GUEST_ASK_LIMIT} of ${GUEST_ASK_LIMIT} free questions used.`;
+      $('guestAskComposer').hidden = true; $('guestAskLimitBox').hidden = false;
+      return;
+    }
+    if (!res.ok) throw new Error(data.error || 'Could not get an answer right now.');
+    guestAskAppend('ai', data.answer);
+    if (data.answerHi) guestAskAppend('ai', data.answerHi);
+    guestAskUsed = typeof data.remaining === 'number' ? (GUEST_ASK_LIMIT - data.remaining) : guestAskUsed + 1;
+    $('guestAskCounter').textContent = `${Math.min(guestAskUsed, GUEST_ASK_LIMIT)} of ${GUEST_ASK_LIMIT} free questions used.`;
+    if (guestAskUsed >= GUEST_ASK_LIMIT) { $('guestAskComposer').hidden = true; $('guestAskLimitBox').hidden = false; }
+  } catch (err) {
+    toast(err.message || 'Could not get an answer right now.');
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
+});
+$('guestAskLoginBtn')?.addEventListener('click', () => { $('guestAskModal').hidden = true; openLogin(); });
+
 $('backToLanding').addEventListener('click', () => {
   $('authShell').hidden = true; $('landingShell').hidden = false; showError('');
 });
