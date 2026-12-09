@@ -440,6 +440,22 @@ function computeStreak() {
   while (days.has(cursor.toDateString())) { streak++; cursor.setDate(cursor.getDate() - 1); }
   return streak;
 }
+const WEEKLY_GOAL_DAYS = 5;
+function renderStudyPlan() {
+  const today = new Date();
+  const weekDays = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    weekDays.push(d.toDateString());
+  }
+  const practisedDays = new Set(allAttempts.map(a => new Date(a.created_at).toDateString()));
+  const daysThisWeek = weekDays.filter(d => practisedDays.has(d)).length;
+  const pct = Math.min(100, Math.round((daysThisWeek / WEEKLY_GOAL_DAYS) * 100));
+  $('studyRing').style.setProperty('--pct', pct);
+  $('studyRingPct').textContent = pct + '%';
+  $('studyRingLabel').textContent = `${daysThisWeek} / ${WEEKLY_GOAL_DAYS} days`;
+  $('studyRingSteps').innerHTML = weekDays.map(d => `<span class="${practisedDays.has(d) ? 'on' : ''}"></span>`).join('');
+}
 function renderDashboard() {
   const p = studentProfile();
   const totalAttempts = allAttempts.length;
@@ -496,6 +512,8 @@ function renderDashboard() {
     const pct = a.total ? Math.round(a.score / a.total * 100) : 0;
     return `<div class="activity-row"><span class="activity-dot">✓</span><div><b>${escapeHtml(a.subject)}${a.chapter?' · '+escapeHtml(a.chapter):''} · Class ${escapeHtml(String(a.grade))}</b><small>${escapeHtml(new Date(a.created_at).toLocaleString())} · Score ${a.score}/${a.total} (${pct}%)</small></div></div>`;
   }).join('') : '<div class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>';
+
+  renderStudyPlan();
 }
 
 // ---- AI Study Assistant (Ask AI box on the dashboard) ----

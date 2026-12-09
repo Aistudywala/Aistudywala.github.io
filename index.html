@@ -6,7 +6,7 @@
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://aistudywala.github.io/">
   <meta name="theme-color" content="#101b36"><title>AIStudyWala | Student Portal</title>
-  <link rel="stylesheet" href="/styles.css?v=1796757800">
+  <link rel="stylesheet" href="/styles.css?v=1796789466">
   <style>
     body{background:var(--bg)}
     .student-shell{max-width:980px;margin:0 auto;padding:30px 20px 60px}
@@ -214,47 +214,67 @@
           </div>
         </div>
 
-        <div class="section-heading"><div><h2>Ask AI — your study assistant</h2><p>Stuck on a doubt? Ask in Hindi or English, any time.</p></div></div>
-        <div class="panel ai-box">
-          <div class="ai-messages" id="aiMessages">
-            <div class="ai-msg bot">Hi! I'm your AI study assistant. Ask me to explain a topic, solve a doubt, or summarize something from your chapter.</div>
+        <div class="dash-layout">
+          <div class="dash-main">
+            <div class="section-heading"><div><h2>Your stats</h2><p>Based on your test attempts so far.</p></div><span class="date-label" id="todayLabel"></span></div>
+            <div class="stats-grid">
+              <article class="stat-card"><div class="stat-icon purple">📝</div><span>Tests taken</span><strong id="statTestsTaken">0</strong><small>All time</small></article>
+              <article class="stat-card"><div class="stat-icon blue">🎯</div><span>Average score</span><strong id="statAvgScore">—</strong><small>Across all attempts</small></article>
+              <article class="stat-card"><div class="stat-icon green">⭐</div><span id="statBestSubjectLabel">Best subject</span><strong id="statBestSubject">—</strong><small id="statBestSubjectPct"></small></article>
+              <article class="stat-card"><div class="stat-icon orange">🔥</div><span>Day streak</span><strong id="statStreak">0</strong><small>Daily practice</small></article>
+            </div>
+
+            <div class="section-heading"><div><h2>My subjects</h2><p id="dashSubjectsSub">Subjects for your class.</p></div><button class="text-button" data-page="courses">View all →</button></div>
+            <div class="subject-grid" id="dashSubjectGrid"></div>
+
+            <div class="dashboard-grid">
+              <article class="panel">
+                <div class="panel-head"><div><h3>Progress overview</h3><p>Your last 10 attempts.</p></div></div>
+                <div class="bar-chart" id="dashPerfChart"></div>
+              </article>
+              <article class="panel">
+                <div class="panel-head"><div><h3>Weak topic suggestions</h3><p>Lowest-scoring chapters — worth a revisit.</p></div></div>
+                <div id="dashWeakChapters"></div>
+              </article>
+            </div>
+
+            <div class="panel activity-panel">
+              <div class="panel-head"><div><h3>Recent test history</h3><p>Your latest attempts.</p></div><button class="text-button" data-page="history">View all →</button></div>
+              <div id="dashRecentAttempts" class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>
+            </div>
           </div>
-          <form id="aiForm" class="ai-input-row">
-            <input id="aiInput" placeholder="Ask anything about your subjects..." autocomplete="off" maxlength="500">
-            <button class="primary" type="submit" id="aiSendBtn">➤</button>
-          </form>
-          <div class="ai-chip-row">
-            <button type="button" class="ai-chip" data-q="Explain this topic simply: ">Explain a topic</button>
-            <button type="button" class="ai-chip" data-q="Solve this question and show the steps: ">Solve a question</button>
-            <button type="button" class="ai-chip" data-q="Quiz me with one question on: ">Quiz me on a topic</button>
-          </div>
-        </div>
 
-        <div class="section-heading"><div><h2>Your stats</h2><p>Based on your test attempts so far.</p></div><span class="date-label" id="todayLabel"></span></div>
-        <div class="stats-grid">
-          <article class="stat-card"><div class="stat-icon purple">📝</div><span>Tests taken</span><strong id="statTestsTaken">0</strong><small>All time</small></article>
-          <article class="stat-card"><div class="stat-icon blue">🎯</div><span>Average score</span><strong id="statAvgScore">—</strong><small>Across all attempts</small></article>
-          <article class="stat-card"><div class="stat-icon green">⭐</div><span id="statBestSubjectLabel">Best subject</span><strong id="statBestSubject">—</strong><small id="statBestSubjectPct"></small></article>
-          <article class="stat-card"><div class="stat-icon orange">🔥</div><span>Day streak</span><strong id="statStreak">0</strong><small>Daily practice</small></article>
-        </div>
+          <aside class="dash-rail">
+            <div class="rail-panel">
+              <h4>My study plan</h4>
+              <p class="rail-sub">This week's practice goal.</p>
+              <div class="ring-wrap">
+                <div class="ring" id="studyRing" style="--pct:0"><span id="studyRingPct">0%</span></div>
+                <div class="ring-info">
+                  <b id="studyRingLabel">0 / 5 days</b>
+                  <small>Practice on 5 days a week to build a steady habit.</small>
+                </div>
+              </div>
+              <div class="ring-steps" id="studyRingSteps"></div>
+            </div>
 
-        <div class="section-heading"><div><h2>My subjects</h2><p id="dashSubjectsSub">Subjects for your class.</p></div><button class="text-button" data-page="courses">View all →</button></div>
-        <div class="subject-grid" id="dashSubjectGrid"></div>
-
-        <div class="dashboard-grid">
-          <article class="panel">
-            <div class="panel-head"><div><h3>Progress overview</h3><p>Your last 10 attempts.</p></div></div>
-            <div class="bar-chart" id="dashPerfChart"></div>
-          </article>
-          <article class="panel">
-            <div class="panel-head"><div><h3>Weak topic suggestions</h3><p>Lowest-scoring chapters — worth a revisit.</p></div></div>
-            <div id="dashWeakChapters"></div>
-          </article>
-        </div>
-
-        <div class="panel activity-panel">
-          <div class="panel-head"><div><h3>Recent test history</h3><p>Your latest attempts.</p></div><button class="text-button" data-page="history">View all →</button></div>
-          <div id="dashRecentAttempts" class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>
+            <div class="rail-panel ai-box">
+              <h4>✦ AI study assistant</h4>
+              <p class="rail-sub">Stuck on a doubt? Ask any time.</p>
+              <div class="ai-messages" id="aiMessages">
+                <div class="ai-msg bot">Hi! I'm your AI study assistant. Ask me to explain a topic, solve a doubt, or summarize something from your chapter.</div>
+              </div>
+              <form id="aiForm" class="ai-input-row">
+                <input id="aiInput" placeholder="Ask anything..." autocomplete="off" maxlength="500">
+                <button class="primary" type="submit" id="aiSendBtn">➤</button>
+              </form>
+              <div class="ai-chip-row">
+                <button type="button" class="ai-chip" data-q="Explain this topic simply: ">Explain a topic</button>
+                <button type="button" class="ai-chip" data-q="Solve this question and show the steps: ">Solve a question</button>
+                <button type="button" class="ai-chip" data-q="Quiz me with one question on: ">Quiz me on a topic</button>
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
 
@@ -360,8 +380,8 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="/curriculum-data.js?v=1796757800"></script>
+  <script src="/curriculum-data.js?v=1796789466"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script src="/student.js?v=1796757800"></script>
+  <script src="/student.js?v=1796789466"></script>
 </body></html>
