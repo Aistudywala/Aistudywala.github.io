@@ -112,6 +112,7 @@ function makeCascade(ids){
 }
 const generatorCascade = makeCascade({board:'board',grade:'grade',stream:'stream',streamField:'streamField',subject:'subject',chapter:'chapter',chapterOtherField:'chapterOtherField',topic:'topic'});
 const testCascade = makeCascade({board:'testBoard',grade:'testGrade',stream:'testStream',streamField:'testStreamField',subject:'testSubject',chapter:'testChapter',chapterOtherField:'testChapterOtherField',topic:'testTopic'});
+const contentCascade = $('contentBoard') ? makeCascade({board:'contentBoard',grade:'contentGrade',stream:'contentStream',streamField:'contentStreamField',subject:'contentSubject',chapter:'contentChapter',chapterOtherField:'contentChapterOtherField',topic:'contentTopic'}) : null;
 function currentGrade(){ return generatorCascade.currentGrade(); }
 function toast(message) { const el=$('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(window.__toastTimer); window.__toastTimer=setTimeout(()=>el.classList.remove('show'),3200); }
 function go(page) {
@@ -532,6 +533,140 @@ $('importConfirmBtn').addEventListener('click', async () => {
     importedQuestions = []; $('importSummary').hidden = true; $('importDocxFile').value = '';
   } catch (err) {
     toast(`Import stopped: ${err.message || 'unknown error'}. ${saved} question(s) were saved before the error.`);
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+    setTimeout(() => { box.hidden = true; }, 2000);
+  }
+});
+
+// ---- Import a book (.docx) into Study Content, as one "Notes" item per
+// heading/chapter ----
+// Splits on H1/H2/H3 paragraphs (mammoth maps Word's Heading styles to these
+// tags). Any text before the first heading becomes its own "Introduction"
+// section. A file with no headings at all comes back as one section titled
+// after the file name, body = the whole document's text.
+function parseWordBookHtml(html, fileName){
+  const parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+  const children = Array.from(parsedDoc.body.children);
+  const baseName = String(fileName || 'Imported book').replace(/\.docx$/i, '').replace(/[_-]+/g, ' ').trim() || 'Imported book';
+  const sections = [];
+  let current = null;
+  for (const el of children) {
+    const tag = el.tagName;
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    if (tag === 'H1' || tag === 'H2' || tag === 'H3') {
+      current = { title: text, paras: [] };
+      sections.push(current);
+      continue;
+    }
+    if (tag === 'TABLE') continue; // tables (e.g. a contents/index page) aren't book body text
+    if (!current) { current = { title: 'Introduction', paras: [] }; sections.push(current); }
+    current.paras.push(text);
+  }
+  const named = sections
+    .map(s => ({ title: s.title, body: s.paras.join('\n\n').trim() }))
+    .filter(s => s.body.length >= 20); // drop empty/near-empty headings (e.g. a lone "Contents" line)
+  // A file with no real headings produces just one "Introduction" section —
+  // use the file name for its title instead, since it's really the whole book.
+  if (named.length === 1 && named[0].title === 'Introduction') named[0].title = baseName;
+  if (!named.length) {
+    const wholeText = children.map(el => (el.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n\n');
+    if (!wholeText) return [];
+    return [{ title: baseName, body: wholeText }];
+  }
+  return named;
+}
+
+function normalizeTitleForDup(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ\s]/g, '').replace(/\s+/g, ' ').trim(); }
+let importBookParseBuckets = { toImport: [], dupBank: [], dupFile: [] };
+let importedBookItems = [];
+function splitImportBookDuplicates(sections){
+  const existingNorm = new Set((remoteContent || []).filter(it => it.content_type === 'Notes').map(it => normalizeTitleForDup(it.title)).filter(Boolean));
+  const seenInFile = new Set();
+  const toImport = [], dupBank = [], dupFile = [];
+  for (const s of sections) {
+    const norm = normalizeTitleForDup(s.title);
+    if (norm && existingNorm.has(norm)) { dupBank.push(s); continue; }
+    if (norm && seenInFile.has(norm)) { dupFile.push(s); continue; }
+    if (norm) seenInFile.add(norm);
+    toImport.push(s);
+  }
+  return { toImport, dupBank, dupFile };
+}
+function renderImportBookSummary(){
+  const { toImport, dupBank, dupFile } = importBookParseBuckets;
+  const includeDupes = $('importBookIncludeDupes').checked;
+  const dupCount = dupBank.length + dupFile.length;
+  importedBookItems = includeDupes
+    ? [...toImport, ...dupBank.map(s => ({ ...s, reviewNote: 'Possible duplicate: a Note with this title already exists' })), ...dupFile.map(s => ({ ...s, reviewNote: 'Possible duplicate: repeated within this file' }))]
+    : toImport;
+  const parts = [`Found ${toImport.length + dupCount} section(s) in the file`, `${toImport.length} new`];
+  if (dupBank.length) parts.push(`${dupBank.length} title(s) already in Study Content`);
+  if (dupFile.length) parts.push(`${dupFile.length} repeated within the file`);
+  $('importBookSummaryText').textContent = parts[0] + ': ' + parts.slice(1).join(', ') + (dupCount ? (includeDupes ? ' — duplicates will be imported too (flagged for review).' : ' — duplicates are excluded by default.') : '.');
+  $('importBookDupRow').hidden = dupCount === 0;
+  const previewList = importedBookItems;
+  $('importBookPreview').innerHTML = previewList.length ? previewList.slice(0, 6).map((s, i) => `<article class="generated-question"><div class="q-top"><span>SECTION ${i + 1}</span>${s.reviewNote ? `<span class="level hard">${escapeHtml(s.reviewNote)}</span>` : ''}</div><b>${escapeHtml(s.title)}</b><div class="explanation" style="margin-top:8px"><p>${escapeHtml(s.body.slice(0, 220))}${s.body.length > 220 ? '…' : ''}</p></div></article>`).join('') + (previewList.length > 6 ? `<p class="form-hint">+ ${previewList.length - 6} more section(s) not shown.</p>` : '') : '<p class="form-hint">Nothing left to import — check the counts above.</p>';
+  $('importBookConfirmBtn').disabled = importedBookItems.length === 0;
+}
+if ($('importBookIncludeDupes')) $('importBookIncludeDupes').addEventListener('change', renderImportBookSummary);
+
+if ($('importBookBtn')) $('importBookBtn').addEventListener('click', async () => {
+  const file = $('importBookFile').files && $('importBookFile').files[0];
+  if (!file) { toast('Pick a .docx file first.'); return; }
+  if (!window.mammoth) { toast('Word-reading library did not load — check your connection and reload the page.'); return; }
+  const btn = $('importBookBtn'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Reading file…';
+  try {
+    if (dbConfigured) await syncContentFromBackend(); // fresh library, so duplicate-title checks are accurate
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.convertToHtml({ arrayBuffer });
+    const sections = parseWordBookHtml(result.value || '', file.name);
+    importBookParseBuckets = splitImportBookDuplicates(sections);
+    $('importBookSummary').hidden = false;
+    $('importBookIncludeDupes').checked = false;
+    renderImportBookSummary();
+    toast(sections.length ? `Parsed ${sections.length} section(s). Review the preview below, then save.` : 'Could not find any readable text in that file.');
+  } catch (err) {
+    toast('Could not read that Word file: ' + (err.message || 'unknown error'));
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
+});
+if ($('importBookCancelBtn')) $('importBookCancelBtn').addEventListener('click', () => { importedBookItems = []; importBookParseBuckets = { toImport: [], dupBank: [], dupFile: [] }; $('importBookSummary').hidden = true; $('importBookFile').value = ''; });
+if ($('importBookConfirmBtn')) $('importBookConfirmBtn').addEventListener('click', async () => {
+  if (!importedBookItems.length) return;
+  const chapter = $('contentChapter').value === '__other__' ? $('contentChapterOther').value.trim() : $('contentChapter').value;
+  const meta = { board: $('contentBoard').value, grade: $('contentGrade').value, subject: $('contentSubject').value, chapter, language: $('contentLanguage').value };
+  const btn = $('importBookConfirmBtn'); const original = btn.textContent; btn.disabled = true;
+  const box = $('importBookProgress'); box.hidden = false;
+  $('importBookProgressTitle').textContent = 'Importing book';
+  const BATCH = 50;
+  let saved = 0;
+  try {
+    for (let i = 0; i < importedBookItems.length; i += BATCH) {
+      const chunk = importedBookItems.slice(i, i + BATCH).map(s => ({
+        contentType: 'Notes', title: s.title, body: s.body, reviewNote: s.reviewNote || null,
+        board: meta.board, grade: meta.grade, subject: meta.subject, chapter: meta.chapter, language: meta.language,
+        status: 'Needs review', source: 'Word import (book)'
+      }));
+      const res = await fetch(`${BACKEND_URL}/api/study-content`, {
+        method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ items: chunk, run: { title: `${meta.subject}: ${meta.chapter} (Book import)`, mode: 'Word import (book)', status: 'Needs review', count: chunk.length } })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Save failed around section ${i + 1}`);
+      saved += (data.saved || chunk.length);
+      const pct = Math.round(Math.min(100, (i + chunk.length) / importedBookItems.length * 100));
+      $('importBookProgressBar').style.width = pct + '%';
+      $('importBookProgressSub').textContent = `${saved} / ${importedBookItems.length} saved…`;
+    }
+    toast(`Imported ${saved} section(s) as Notes — saved as "Needs review" in Study Content.`);
+    await syncContentFromBackend();
+    if (document.getElementById('page-content').classList.contains('active')) renderContent();
+    importedBookItems = []; $('importBookSummary').hidden = true; $('importBookFile').value = '';
+  } catch (err) {
+    toast(`Import stopped: ${err.message || 'unknown error'}. ${saved} section(s) were saved before the error.`);
   } finally {
     btn.disabled = false; btn.textContent = original;
     setTimeout(() => { box.hidden = true; }, 2000);

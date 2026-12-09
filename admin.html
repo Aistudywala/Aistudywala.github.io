@@ -6,7 +6,7 @@
        student site — it must stay out of Google's index. -->
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#101b36"><title>AIStudyWala | Learning & Assessment</title>
-  <link rel="stylesheet" href="/styles.css?v=1796835089">
+  <link rel="stylesheet" href="/styles.css?v=1796835654">
 </head>
 <body>
   <div id="adminLoginGate" style="position:fixed;inset:0;z-index:999;background:#0b1430;display:flex;align-items:center;justify-content:center;font-family:inherit;">
@@ -95,7 +95,34 @@
         </form></div><aside class="panel side-info"><div class="sparkle">✧</div><h3>Better questions.<br><em>Better learning.</em></h3><p>Keep every item connected to its board, class, chapter and topic so it can be used in practice tests and learning analytics.</p><div class="info-list"><div><span>01</span> Curriculum context</div><div><span>02</span> Four answer options</div><div><span>03</span> Correct answer + explanation</div><div><span>04</span> Hindi + English, same meaning</div></div><div class="info-bottom">Current mode <b id="generatorMode">Checking…</b></div></aside></div>
         <div class="panel result-panel" id="generationResult" hidden><div class="panel-head"><div><h3>Generated questions</h3><p id="generationSummary">Your generated content will appear here.</p></div><span class="draft-tag">DRAFT</span></div><div id="generatedList"></div><div class="result-actions"><button class="secondary" id="discardGenerated">Discard</button><button class="primary" id="saveGenerated">Save to question bank →</button></div></div>
       </section>
-      <section class="page" id="page-content"><div class="page-intro"><div class="eyebrow">CONTENT LIBRARY</div><h1>Study <em>Content</em></h1><p>Notes, Short Answer and Long Answer items generated outside the MCQ question bank.</p></div><div class="panel"><div class="toolbar"><input id="contentSearch" class="search-input" placeholder="⌕  Search notes or questions..."><select id="contentTypeFilter"><option value="all">All types</option><option value="Notes">Notes</option><option value="Short Answer">Short Answer</option><option value="Long Answer">Long Answer</option></select><button class="secondary" data-goto="generator">+ Generate</button></div><div id="contentRows"></div><div id="contentEmpty" class="empty-state"><span>☷</span><b>No study content yet</b><small>Generate Notes or Short/Long Answer items from the AI Content Generator.</small><button class="text-button" data-goto="generator">Open AI Generator →</button></div></div></section>
+      <section class="page" id="page-content"><div class="page-intro"><div class="eyebrow">CONTENT LIBRARY</div><h1>Study <em>Content</em></h1><p>Notes, Short Answer and Long Answer items generated outside the MCQ question bank.</p></div>
+        <div class="panel form-panel" style="margin-bottom:16px"><div class="panel-head"><div><h3>Import a book from a Word file</h3><p>Upload a .docx book or chapter file — it is split into one Note per heading (chapter/section title), or saved as one Note if the file has no headings. Saved as "Needs review" so you can check and publish each one.</p></div></div><div class="field-grid">
+          <label>Board / Curriculum<select id="contentBoard"></select></label>
+          <label>Class<select id="contentGrade"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9" selected>Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option><option value="COMP">Competitive Exams</option></select></label>
+          <label id="contentStreamField" hidden>Stream<select id="contentStream"><option>Science</option><option>Commerce</option><option>Humanities</option></select></label>
+          <label>Subject<select id="contentSubject"></select></label>
+          <label>Chapter<select id="contentChapter"></select></label>
+          <label id="contentChapterOtherField" hidden>Chapter (type manually)<input id="contentChapterOther" placeholder="Enter chapter name"></label>
+          <label hidden>Topic<select id="contentTopic"></select></label>
+          <label>Language<select id="contentLanguage"><option>Hindi + English</option><option>Hindi</option><option>English</option></select></label>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+          <input type="file" id="importBookFile" accept=".docx">
+          <button type="button" class="secondary" id="importBookBtn">Parse Word file</button>
+        </div>
+        <div id="importBookSummary" hidden style="width:100%;box-sizing:border-box;margin-top:10px">
+          <p class="form-hint" id="importBookSummaryText"></p>
+          <label id="importBookDupRow" hidden style="flex-direction:row;align-items:center;gap:6px;font-weight:600;font-size:11px;color:#657188"><input type="checkbox" id="importBookIncludeDupes" style="width:auto"> Import the repeated/duplicate section(s) too (not recommended)</label>
+          <div id="importBookPreview"></div>
+          <div class="form-actions" style="margin-top:10px">
+            <button type="button" class="secondary" id="importBookCancelBtn">Cancel</button>
+            <button type="button" class="primary" id="importBookConfirmBtn" disabled>Save imported Notes →</button>
+          </div>
+        </div>
+        <div class="panel" id="importBookProgress" hidden style="margin-top:16px;padding:16px"><div class="panel-head" style="margin-bottom:10px"><div><h3 style="font-size:12px" id="importBookProgressTitle">Importing…</h3><p id="importBookProgressSub">Starting…</p></div></div><div class="progress-track"><span id="importBookProgressBar" style="width:0%"></span></div></div>
+        <div class="form-hint">This uses the same Word-reading library as the Question Bank's MCQ import — no file ever leaves your browser except the parsed text, which is sent straight to your own backend.</div>
+        </div>
+        <div class="panel"><div class="toolbar"><input id="contentSearch" class="search-input" placeholder="⌕  Search notes or questions..."><select id="contentTypeFilter"><option value="all">All types</option><option value="Notes">Notes</option><option value="Short Answer">Short Answer</option><option value="Long Answer">Long Answer</option></select><button class="secondary" data-goto="generator">+ Generate</button></div><div id="contentRows"></div><div id="contentEmpty" class="empty-state"><span>☷</span><b>No study content yet</b><small>Generate Notes or Short/Long Answer items from the AI Content Generator.</small><button class="text-button" data-goto="generator">Open AI Generator →</button></div></div></section>
       <section class="page" id="page-questions"><div class="page-intro"><div class="eyebrow">CONTENT LIBRARY</div><h1>Question <em>Bank</em></h1><p>Search, filter and manage your saved questions. New items are drafts by default. Click a row to see full metadata and moderate it.</p></div><div class="panel"><div class="toolbar toolbar-wrap"><input id="questionSearch" class="search-input" placeholder="⌕  Search question, subject or chapter..."><select id="statusFilter"><option value="all">All statuses</option><option value="Draft">Draft</option><option value="Published">Published</option><option value="Needs review">Needs review</option><option value="Rejected">Rejected</option></select><select id="verificationFilter"><option value="all">All verification</option><option value="Unverified">Unverified</option><option value="Verified">Verified</option><option value="Rejected">Rejected</option></select><select id="boardFilter"><option value="all">All boards</option></select><select id="gradeFilter"><option value="all">All classes</option></select><select id="subjectFilter"><option value="all">All subjects</option></select><select id="chapterFilter"><option value="all">All chapters</option></select><select id="difficultyFilter"><option value="all">All levels</option></select><select id="languageFilter"><option value="all">All languages</option></select><button class="secondary" data-goto="generator">+ Generate</button></div><div class="table-wrap"><table><thead><tr><th>QUESTION</th><th>CLASS / SUBJECT</th><th>CHAPTER</th><th>LEVEL</th><th>VERIFICATION</th><th>STATUS</th></tr></thead><tbody id="questionRows"></tbody></table></div><div id="questionEmpty" class="empty-state"><span>☷</span><b>Your question bank is ready</b><small>Generate demo questions or connect your AI provider to start building it.</small><button class="text-button" data-goto="generator">Open AI Generator →</button></div></div></section>
       <section class="page" id="page-tests"><div class="page-intro"><div class="eyebrow">ASSESSMENT STUDIO</div><h1>Test <em>Builder</em></h1><p>Create a test from Published questions in your bank. The question set is locked in at creation, so every student sees the same paper.</p></div><div class="panel form-panel"><div class="panel-head"><div><h3>New practice test</h3><p>Only Published questions matching the filters below are included.</p></div></div><form id="testForm"><div class="field-grid">
         <label>Test title<input id="testTitle" value="Class 9 Science Practice Test" required></label>
@@ -145,6 +172,6 @@
   </div></div>
   <!-- Reads .docx files in the browser for the "Import MCQs from a Word file" tool below (admin.html only, no student-facing page loads it). -->
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
-  <script src="/curriculum-data.js?v=1796835089"></script>
-  <script src="/app.js?v=1796835089"></script>
+  <script src="/curriculum-data.js?v=1796835654"></script>
+  <script src="/app.js?v=1796835654"></script>
 </body></html>
