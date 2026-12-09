@@ -2,122 +2,320 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- This page is the admin content-management dashboard, not the public
-       student site — it must stay out of Google's index. -->
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#101b36"><title>AIStudyWala | Learning & Assessment</title>
+  <meta name="description" content="AIStudyWala — free Class 6-12 practice tests, daily practice MCQs, notes and an AI doubt-solving tutor in Hindi and English, aligned to CBSE and state boards.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://aistudywala.github.io/">
+  <meta name="theme-color" content="#101b36"><title>AIStudyWala | Student Portal</title>
   <link rel="stylesheet" href="/styles.css?v=1796757800">
+  <style>
+    body{background:var(--bg)}
+    .student-shell{max-width:980px;margin:0 auto;padding:30px 20px 60px}
+    .student-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+    .student-brand{display:flex;align-items:center;gap:11px;font-family:Manrope,sans-serif;font-weight:800;font-size:18px;color:#17233d;text-decoration:none}
+    .student-brand .brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#9d8cff,#6455d7);display:grid;place-items:center;color:#fff;font-size:19px}
+    .auth-card{max-width:400px;margin:40px auto}
+    .auth-card h2{font:800 20px Manrope;margin:0 0 6px}
+    .auth-card p{color:var(--muted);font-size:11px;margin:0 0 20px}
+    .auth-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+    .auth-field label{font-size:10px;font-weight:700;color:#657188}
+    .auth-field input,.auth-field select{height:40px;border:1px solid #e4e8f0;border-radius:8px;padding:0 12px;font-size:12px;outline:none;font-family:inherit}
+    .auth-field input:focus{border-color:#988cf0;box-shadow:0 0 0 3px #8c7ded17}
+    .auth-switch{text-align:center;margin-top:14px;font-size:11px;color:#8993a5}
+    .auth-switch button{background:none;border:0;color:#7566df;font-weight:700;font-size:11px;padding:0}
+    .auth-error{background:#fff4f2;color:#bd594d;border:1px solid #f5d8d4;border-radius:8px;padding:10px 12px;font-size:10px;margin-bottom:14px;display:none}
+    .test-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid #edf0f5;border-radius:10px;margin-bottom:10px;flex-wrap:wrap}
+    .test-card b{display:block;font-size:12px;color:#26334c}
+    .test-card small{color:#8993a5;font-size:10px;display:block;margin-top:3px}
+    .tag-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+    .tag{font-size:8px;font-weight:700;letter-spacing:.4px;padding:4px 8px;border-radius:20px;background:#f0edff;color:#7161dc}
+    .quiz-opt{display:block;width:100%;text-align:left;border:1px solid #edf0f5;background:#fff;padding:10px 12px;border-radius:8px;font-size:11px;margin-bottom:7px;color:#5c687e}
+    .quiz-opt.picked{border-color:#988cf0;background:#f6f4ff;color:#5445c4;font-weight:600}
+    .quiz-opt.correct{border-color:#b9e6d1;background:#f1fbf6;color:#25845d;font-weight:600}
+    .quiz-opt.wrong{border-color:#f5d8d4;background:#fff4f2;color:#bd594d;font-weight:600}
+    .result-score{text-align:center;padding:30px 10px}
+    .result-score strong{font:800 40px Manrope;display:block;color:#7666e6}
+    .quiz-layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
+    .quiz-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+    .timer-pill{background:#17233d;color:#fff;font:800 14px Manrope;padding:8px 16px;border-radius:9px;letter-spacing:.5px}
+    .timer-pill.low{background:#bd594d}
+    .quiz-q{border:1px solid #edf0f5;border-radius:10px;padding:18px;margin-bottom:14px}
+    .quiz-q b{font-size:13px;line-height:1.7;display:block;margin-bottom:12px}
+    .quiz-q .hindi{color:#6f7b91;font-size:11px;font-weight:400}
+    .quiz-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:4px}
+    .quiz-nav .left-btns,.quiz-nav .right-btns{display:flex;gap:8px;flex-wrap:wrap}
+    .palette-box{border:1px solid #edf0f5;border-radius:10px;padding:14px;background:#fff}
+    .palette-box h4{margin:0 0 10px;font:800 11px Manrope}
+    .palette-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+    .palette-btn{height:30px;border-radius:6px;border:1px solid #e4e8f0;background:#fff;color:#5c687e;font-size:10px;font-weight:700}
+    .palette-btn.current{outline:2px solid #7666e6;outline-offset:1px}
+    .palette-btn.answered{background:#1b9e9a;color:#fff;border-color:#1b9e9a}
+    .palette-btn.marked{background:#e0a24e;color:#fff;border-color:#e0a24e}
+    .palette-btn.answered-marked{background:linear-gradient(135deg,#1b9e9a 50%,#e0a24e 50%);color:#fff}
+    .palette-legend{display:grid;gap:6px;margin-top:12px;font-size:9px;color:#8993a5}
+    .palette-legend span{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
+    .instructions-box{white-space:pre-wrap;font-size:11px;line-height:1.8;color:#47546a;background:#f7f9fc;border-radius:10px;padding:16px;margin:14px 0}
+    .explain-card{border:1px solid #edf0f5;border-radius:10px;padding:16px;margin-bottom:12px}
+    .explain-card b{font-size:12px;line-height:1.6;display:block;margin-bottom:8px}
+    .explain-card .ans-row{font-size:10px;margin:4px 0}
+    .explain-card .ans-row.ok{color:#25845d}
+    .explain-card .ans-row.bad{color:#bd594d}
+    .weak-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f2f6;font-size:11px}
+    .weak-row:last-child{border-bottom:0}
+    .weak-row b{color:#39465d}
+    .weak-row span{color:#bd594d;font-weight:700}
+    .bar-chart{display:flex;align-items:end;gap:8px;height:150px;padding:10px 4px}
+    .bar-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;flex:1;min-width:20px;height:100%}
+    .bar-col .pct{font-size:8px;color:#657188;font-weight:700}
+    .bar-col .bar{width:100%;background:linear-gradient(180deg,#9d8cff,#6455d7);border-radius:5px 5px 0 0;min-height:3px}
+    .bar-col .date{font-size:7px;color:#aab1bf;margin-top:2px;text-align:center}
+    .course-card{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:1px solid #edf0f5;border-radius:10px;margin-bottom:9px}
+    .course-card b{font-size:12px;color:#26334c}
+    /* ---- Dashboard additions: AI assistant + subject grid ---- */
+    .ai-box{display:flex;flex-direction:column;gap:12px}
+    .ai-messages{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto;padding-right:4px}
+    .ai-msg{font-size:11px;line-height:1.7;padding:10px 13px;border-radius:12px;max-width:92%}
+    .ai-msg.bot{background:#f6f4ff;color:#4a3f8f;border:1px solid #ebe7ff;align-self:flex-start;border-bottom-left-radius:3px}
+    .ai-msg.user{background:#17233d;color:#fff;align-self:flex-end;border-bottom-right-radius:3px}
+    .ai-msg .hindi{display:block;margin-top:6px;color:#7d74b0;font-size:10px}
+    .ai-msg.user .hindi{color:#b9c0d8}
+    .ai-input-row{display:flex;gap:8px}
+    .ai-input-row input{flex:1;height:42px;border:1px solid #e4e8f0;border-radius:10px;padding:0 14px;font-size:12px;outline:none}
+    .ai-input-row input:focus{border-color:#988cf0;box-shadow:0 0 0 3px #8c7ded17}
+    .ai-input-row button{width:42px;height:42px;border-radius:10px;font-size:15px;display:grid;place-items:center;padding:0}
+    .ai-chip-row{display:flex;gap:7px;flex-wrap:wrap}
+    .ai-chip{border:1px solid #e4e8f0;background:#fff;color:#657188;border-radius:20px;padding:7px 12px;font-size:10px;font-weight:700}
+    .ai-chip:hover{border-color:#c9c2ff;background:#f8f7ff}
+    .subject-card{position:relative;text-align:left;border:1px solid #edf0f6;border-radius:10px;background:#fff;padding:14px;min-height:84px}
+    .subject-card:hover{border-color:#c9c2ff;background:#fcfbff}
+    .subject-card b{display:block;font-size:11px;color:#26334c}
+    .subject-card .subj-pct{display:inline-block;margin-top:8px;font-size:9px;font-weight:700;padding:4px 8px;border-radius:20px;background:#f0edff;color:#7161dc}
+    .subject-card .subj-pct.na{background:#f3f4f7;color:#9aa3b2}
+    .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+  </style>
 </head>
 <body>
-  <div id="adminLoginGate" style="position:fixed;inset:0;z-index:999;background:#0b1430;display:flex;align-items:center;justify-content:center;font-family:inherit;">
-    <form id="adminLoginForm" style="background:#101b36;border:1px solid #223158;border-radius:16px;padding:32px;width:320px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.4);">
-      <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:4px;">AIStudyWala Admin</div>
-      <p style="color:#93a1c7;font-size:13px;margin:0 0 16px;">This dashboard manages the live question bank and tests. Enter the admin password to continue.</p>
-      <input id="adminPasswordInput" type="password" placeholder="Admin password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid #2a3b6b;background:#0c1733;color:#fff;font-size:14px;margin-bottom:10px;">
-      <button type="submit" class="primary" style="width:100%;justify-content:center;">Sign in</button>
-      <div id="adminLoginError" style="color:#ff8a8a;font-size:12.5px;margin-top:10px;min-height:16px;"></div>
-    </form>
-  </div>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="#dashboard"><span class="brand-mark">A</span><span>AIStudy<span class="brand-accent">Wala</span><small>LEARN • PRACTICE • GROW</small></span></a>
-      <div class="side-label">WORKSPACE</div>
-      <nav id="nav">
-        <button class="nav-item active" data-page="dashboard"><span>▦</span> Overview</button>
-        <button class="nav-item" data-page="generator"><span>✧</span> AI Content Generator</button>
-        <button class="nav-item" data-page="questions"><span>☷</span> Question Bank</button>
-        <button class="nav-item" data-page="content"><span>📘</span> Study Content</button>
-        <button class="nav-item" data-page="tests"><span>◷</span> Test Builder</button>
-        <button class="nav-item" data-page="automation"><span>⟳</span> Automation</button>
-        <button class="nav-item" data-page="settings"><span>⚙</span> Settings</button>
-      </nav>
-      <div class="side-label">STUDENTS</div>
-      <nav><a class="nav-item" href="/student.html"><span>🎓</span> Student Portal ↗</a></nav>
-      <div class="sidebar-bottom"><div class="plan-card"><span class="plan-pill">MVP WORKSPACE</span><strong>Build your learning universe.</strong><p>Start with a verified chapter, then scale your question bank.</p></div><div class="admin-user"><div class="avatar">AD</div><div><strong>Administrator</strong><small>Workspace owner</small></div><span class="online-dot"></span></div></div>
-    </aside>
-    <main class="main-area">
-      <header class="topbar"><div><div class="crumb">AIStudyWala <span>/</span> <b id="crumbPage">Overview</b></div><div class="welcome" id="pageTitle">Good evening, Admin <span>✦</span></div></div><div class="top-actions"><span class="status"><i></i><span id="apiStatus">Checking AI connection</span></span><button class="icon-button" title="Notifications">♧</button><div class="avatar">AD</div></div></header>
-      <section class="page active" id="page-dashboard">
-        <div class="hero"><div><div class="eyebrow">YOUR SCHOOL CONTENT ENGINE</div><h1>One platform.<br><em>Every learner's next step.</em></h1><p>Generate learning content, build question banks and turn practice into measurable progress.</p><button class="primary" data-goto="generator">✧ &nbsp; Generate content <span>→</span></button></div><div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="book-illustration"><div class="book-spine"></div><div class="book-face"><span>AI</span><b>LEARN<br>BETTER</b><small>STUDY • PRACTICE • EXCEL</small></div></div><div class="floating-chip chip-top">✦ AI powered</div><div class="floating-chip chip-bottom">✓ Smart assessment</div></div></div>
-        <div class="section-heading"><div><h2>Workspace overview</h2><p>Your content operation at a glance.</p></div><span class="date-label" id="todayLabel"></span></div>
-        <div class="stats-grid"><article class="stat-card"><div class="stat-icon purple">☷</div><span>Question bank</span><strong id="statQuestions">0</strong><small>Saved in this browser</small></article><article class="stat-card"><div class="stat-icon blue">✧</div><span>Generation runs</span><strong id="statRuns">0</strong><small>AI and demo runs</small></article><article class="stat-card"><div class="stat-icon green">✓</div><span>Ready to review</span><strong id="statReview">0</strong><small>Draft questions</small></article><article class="stat-card"><div class="stat-icon orange">▣</div><span>Tests created</span><strong id="statTests">0</strong><small>Practice assessments</small></article></div>
-        <div class="dashboard-grid"><article class="panel"><div class="panel-head"><div><h3>Quick actions</h3><p>Move your content workflow forward.</p></div></div><div class="quick-grid"><button class="quick-action" data-goto="generator"><span class="quick-icon violet">✧</span><b>Generate questions</b><small>Create a chapter-wise set</small><span class="quick-arrow">↗</span></button><button class="quick-action" data-goto="questions"><span class="quick-icon cyan">☷</span><b>Browse question bank</b><small>Search and manage questions</small><span class="quick-arrow">↗</span></button><button class="quick-action" data-goto="tests"><span class="quick-icon lime">◷</span><b>Create a test</b><small>Build a student assessment</small><span class="quick-arrow">↗</span></button><button class="quick-action" data-goto="automation"><span class="quick-icon amber">⟳</span><b>Automation settings</b><small>Review daily generation plan</small><span class="quick-arrow">↗</span></button></div></article><article class="panel progress-panel"><div class="panel-head"><div><h3>Million-question mission</h3><p>Long-term question bank target</p></div><span class="target-tag">TARGET</span></div><div class="target-number"><strong id="progressCount">0</strong><span>/ 1,000,000</span></div><div class="progress-track"><span id="progressBar"></span></div><div class="progress-foot"><span id="progressPct">0% complete</span><span>Class 6–12</span></div><div class="mini-note">Scale gradually with syllabus mapping, deduplication and subject-expert sampling.</div></article></div>
-        <div class="panel activity-panel"><div class="panel-head"><div><h3>Recent activity</h3><p>Latest actions in this workspace.</p></div><button class="text-button" data-goto="questions">View question bank →</button></div><div id="recentActivity" class="empty-state compact"><span>◷</span><b>No activity yet</b><small>Your generation and publishing activity will appear here.</small></div></div>
-      </section>
-      <section class="page" id="page-generator">
-        <div class="page-intro"><div class="eyebrow">CONTENT STUDIO / AI GENERATION</div><h1>AI Content <em>Generator</em></h1><p>Choose a syllabus context and generate structured content, from a quick 5-question set up to a 1,000-question bulk batch. AI output is saved as a draft until quality checks are added and passed.</p></div>
-        <div class="generator-layout"><div class="panel form-panel"><div class="panel-head"><div><h3>Generation brief</h3><p>Define the learning context for your content.</p></div><span class="step-badge">01 / 02</span></div><form id="generatorForm"><div class="field-grid">
-          <label>Board / Curriculum<select id="board"></select></label>
-          <label>Class<select id="grade"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9" selected>Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
-          <label id="streamField" hidden>Stream<select id="stream"><option>Science</option><option>Commerce</option><option>Humanities</option></select></label>
-          <label>Subject<select id="subject"></select></label>
-          <label>Chapter<select id="chapter"></select></label>
-          <label id="chapterOtherField" hidden>Chapter (type manually)<input id="chapterOther" placeholder="Enter chapter name"></label>
-          <label>Topic<select id="topic"></select></label>
-          <label>Language<select id="language"><option>Hindi + English</option><option>Hindi</option><option>English</option></select></label>
-          <label>Difficulty<select id="difficulty"><option>Mixed</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
-          <label>Number of questions<select id="count"><option value="5">5 (quick test)</option><option value="10" selected>10</option><option value="20">20</option><option value="30">30</option><option value="100">100 (bulk)</option><option value="500">500 (bulk)</option><option value="1000">1,000 (bulk)</option></select></label>
+  <!-- ---- Auth screen (shown when signed out) ---- -->
+  <div class="student-shell" id="authShell">
+    <div class="student-top">
+      <a class="student-brand" href="/index.html"><span class="brand-mark">A</span> AIStudyWala <span style="color:#8b7bed">Students</span></a>
+      <a class="secondary" href="/admin.html" style="text-decoration:none;padding:9px 13px;border-radius:9px;font-size:11px;font-weight:700;color:#59657c">Admin ↗</a>
+    </div>
+    <section id="authView">
+      <div class="panel auth-card">
+        <h2 id="authTitle">Student login</h2>
+        <p id="authSubtitle">Sign in to take tests and track your scores.</p>
+        <div class="auth-error" id="authError"></div>
+        <form id="authForm">
+          <div class="auth-field"><label>Email</label><input type="email" id="authEmail" required placeholder="you@example.com"></div>
+          <div class="auth-field"><label>Password</label><input type="password" id="authPassword" required minlength="6" placeholder="At least 6 characters"></div>
+          <button class="primary" type="submit" id="authSubmit" style="width:100%">Sign in</button>
+        </form>
+        <div class="auth-switch">
+          <span id="authSwitchText">New here?</span> <button id="authSwitchBtn">Create an account</button>
         </div>
-        <div class="quality-callout" style="flex-direction:column;align-items:flex-start;gap:10px"><div style="display:flex;gap:11px"><span>✦</span><div><b>Content types to generate</b><small>Select one or more. MCQs go to the Question Bank; Notes and Answer questions go to Study Content.</small></div></div>
-          <div style="display:flex;gap:16px;flex-wrap:wrap;padding-left:29px">
-            <label style="flex-direction:row;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="ctMCQ" checked style="width:auto"> MCQ</label>
-            <label style="flex-direction:row;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="ctNotes" style="width:auto"> Notes</label>
-            <label style="flex-direction:row;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="ctShort" style="width:auto"> Short Answer Questions</label>
-            <label style="flex-direction:row;align-items:center;gap:6px;font-weight:600"><input type="checkbox" id="ctLong" style="width:auto"> Long Answer Questions</label>
+      </div>
+    </section>
+  </div>
+
+  <!-- ---- App shell (sidebar + dashboard, shown after sign-in) ---- -->
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" data-page="dashboard"><span class="brand-mark">A</span><span>AIStudy<span class="brand-accent">Wala</span><small>STUDENT PORTAL</small></span></a>
+      <div class="side-label">LEARN</div>
+      <nav>
+        <button class="nav-item active" data-page="dashboard"><span>▦</span> Dashboard</button>
+        <button class="nav-item" data-page="courses"><span>📚</span> My Courses</button>
+        <button class="nav-item" data-page="daily"><span>☀</span> Daily Practice</button>
+        <button class="nav-item" data-page="tests"><span>📝</span> Practice Tests</button>
+        <button class="nav-item" data-page="history"><span>◷</span> Test History</button>
+        <button class="nav-item" data-page="performance"><span>📈</span> Performance</button>
+      </nav>
+      <div class="side-label">ACCOUNT</div>
+      <nav>
+        <button class="nav-item" data-page="profile"><span>⚙</span> My Profile</button>
+        <a class="nav-item" href="/admin.html"><span>🎓</span> Admin ↗</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="plan-card"><span class="plan-pill">KEEP GOING</span><strong id="streakLine">0-day streak</strong><p>Practice a little every day to climb your class rank.</p></div>
+        <div class="admin-user"><div class="avatar" id="sideAvatar">S</div><div><strong id="whoami">Student</strong><small>Signed in</small></div><span class="online-dot"></span></div>
+        <button class="secondary" id="logoutBtn" style="width:100%;margin-top:12px">Log out</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div><div class="crumb">AIStudyWala Students <span>/</span> <b id="crumbPage">Dashboard</b></div><div class="welcome" id="pageTitle">Hi there <span>✦</span></div></div>
+        <div class="top-actions">
+          <span class="status"><i></i><span>Live</span></span>
+          <button class="icon-button" title="Notifications">♧</button>
+          <div class="avatar" id="topAvatar">S</div>
+        </div>
+      </header>
+
+      <!-- ---- Dashboard ---- -->
+      <section class="page active" id="page-dashboard">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">YOUR LEARNING SPACE</div>
+            <h1 id="heroGreeting">Good morning!<br><em>Learn today. Lead tomorrow.</em></h1>
+            <p id="heroSub">Pick up where you left off, or start today's practice chapter.</p>
+            <button class="primary" data-page="daily">☀&nbsp; Start today's practice <span>→</span></button>
+          </div>
+          <div class="hero-art">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="book-illustration"><div class="book-spine"></div><div class="book-face"><span>A+</span><b>LEARN<br>BETTER</b><small>STUDY • PRACTICE • EXCEL</small></div></div>
+            <div class="floating-chip chip-top">✦ AI tutor</div><div class="floating-chip chip-bottom">✓ Track progress</div>
           </div>
         </div>
-        <div class="quality-callout"><span>✦</span><div><b>Automatic quality workflow</b><small>Generated items are structurally checked (and, for bulk/automation runs, quality-gated) and saved as drafts. Do not publish curriculum content without source validation.</small></div></div>
-        <div class="form-actions"><button type="button" class="secondary" id="demoGenerate">Create demo questions</button><button type="submit" class="primary" id="aiGenerate" title="Generates live content via the AIStudyWala backend + Gemini">✧ Generate with AI <span>→</span></button></div>
-        <div class="panel" id="bulkProgress" hidden style="margin-top:16px;padding:16px"><div class="panel-head" style="margin-bottom:10px"><div><h3 style="font-size:12px" id="bulkProgressTitle">Generating…</h3><p id="bulkProgressSub">Starting…</p></div></div><div class="progress-track"><span id="bulkProgressBar" style="width:0%"></span></div></div>
-        <div class="form-hint" id="generatorHint">Live AI generation uses the AIStudyWala backend and Google Gemini. If the backend is asleep (free hosting), the first request can take up to a minute to wake it — try again if it times out, or use "Create demo questions" meanwhile. Counts above 30 run as a batched bulk job with a live progress bar.</div></form></div><aside class="panel side-info"><div class="sparkle">✧</div><h3>Better questions.<br><em>Better learning.</em></h3><p>Keep every item connected to its board, class, chapter and topic so it can be used in practice tests and learning analytics.</p><div class="info-list"><div><span>01</span> Curriculum context</div><div><span>02</span> Four answer options</div><div><span>03</span> Correct answer + explanation</div><div><span>04</span> Hindi + English, same meaning</div></div><div class="info-bottom">Current mode <b id="generatorMode">Checking…</b></div></aside></div>
-        <div class="panel result-panel" id="generationResult" hidden><div class="panel-head"><div><h3>Generated questions</h3><p id="generationSummary">Your generated content will appear here.</p></div><span class="draft-tag">DRAFT</span></div><div id="generatedList"></div><div class="result-actions"><button class="secondary" id="discardGenerated">Discard</button><button class="primary" id="saveGenerated">Save to question bank →</button></div></div>
+
+        <div class="section-heading"><div><h2>Ask AI — your study assistant</h2><p>Stuck on a doubt? Ask in Hindi or English, any time.</p></div></div>
+        <div class="panel ai-box">
+          <div class="ai-messages" id="aiMessages">
+            <div class="ai-msg bot">Hi! I'm your AI study assistant. Ask me to explain a topic, solve a doubt, or summarize something from your chapter.</div>
+          </div>
+          <form id="aiForm" class="ai-input-row">
+            <input id="aiInput" placeholder="Ask anything about your subjects..." autocomplete="off" maxlength="500">
+            <button class="primary" type="submit" id="aiSendBtn">➤</button>
+          </form>
+          <div class="ai-chip-row">
+            <button type="button" class="ai-chip" data-q="Explain this topic simply: ">Explain a topic</button>
+            <button type="button" class="ai-chip" data-q="Solve this question and show the steps: ">Solve a question</button>
+            <button type="button" class="ai-chip" data-q="Quiz me with one question on: ">Quiz me on a topic</button>
+          </div>
+        </div>
+
+        <div class="section-heading"><div><h2>Your stats</h2><p>Based on your test attempts so far.</p></div><span class="date-label" id="todayLabel"></span></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-icon purple">📝</div><span>Tests taken</span><strong id="statTestsTaken">0</strong><small>All time</small></article>
+          <article class="stat-card"><div class="stat-icon blue">🎯</div><span>Average score</span><strong id="statAvgScore">—</strong><small>Across all attempts</small></article>
+          <article class="stat-card"><div class="stat-icon green">⭐</div><span id="statBestSubjectLabel">Best subject</span><strong id="statBestSubject">—</strong><small id="statBestSubjectPct"></small></article>
+          <article class="stat-card"><div class="stat-icon orange">🔥</div><span>Day streak</span><strong id="statStreak">0</strong><small>Daily practice</small></article>
+        </div>
+
+        <div class="section-heading"><div><h2>My subjects</h2><p id="dashSubjectsSub">Subjects for your class.</p></div><button class="text-button" data-page="courses">View all →</button></div>
+        <div class="subject-grid" id="dashSubjectGrid"></div>
+
+        <div class="dashboard-grid">
+          <article class="panel">
+            <div class="panel-head"><div><h3>Progress overview</h3><p>Your last 10 attempts.</p></div></div>
+            <div class="bar-chart" id="dashPerfChart"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h3>Weak topic suggestions</h3><p>Lowest-scoring chapters — worth a revisit.</p></div></div>
+            <div id="dashWeakChapters"></div>
+          </article>
+        </div>
+
+        <div class="panel activity-panel">
+          <div class="panel-head"><div><h3>Recent test history</h3><p>Your latest attempts.</p></div><button class="text-button" data-page="history">View all →</button></div>
+          <div id="dashRecentAttempts" class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>
+        </div>
       </section>
-      <section class="page" id="page-content"><div class="page-intro"><div class="eyebrow">CONTENT LIBRARY</div><h1>Study <em>Content</em></h1><p>Notes, Short Answer and Long Answer items generated outside the MCQ question bank.</p></div><div class="panel"><div class="toolbar"><input id="contentSearch" class="search-input" placeholder="⌕  Search notes or questions..."><select id="contentTypeFilter"><option value="all">All types</option><option value="Notes">Notes</option><option value="Short Answer">Short Answer</option><option value="Long Answer">Long Answer</option></select><button class="secondary" data-goto="generator">+ Generate</button></div><div id="contentRows"></div><div id="contentEmpty" class="empty-state"><span>☷</span><b>No study content yet</b><small>Generate Notes or Short/Long Answer items from the AI Content Generator.</small><button class="text-button" data-goto="generator">Open AI Generator →</button></div></div></section>
-      <section class="page" id="page-questions"><div class="page-intro"><div class="eyebrow">CONTENT LIBRARY</div><h1>Question <em>Bank</em></h1><p>Search, filter and manage your saved questions. New items are drafts by default. Click a row to see full metadata and moderate it.</p></div><div class="panel"><div class="toolbar toolbar-wrap"><input id="questionSearch" class="search-input" placeholder="⌕  Search question, subject or chapter..."><select id="statusFilter"><option value="all">All statuses</option><option value="Draft">Draft</option><option value="Published">Published</option><option value="Needs review">Needs review</option><option value="Rejected">Rejected</option></select><select id="boardFilter"><option value="all">All boards</option></select><select id="gradeFilter"><option value="all">All classes</option></select><select id="subjectFilter"><option value="all">All subjects</option></select><select id="chapterFilter"><option value="all">All chapters</option></select><select id="difficultyFilter"><option value="all">All levels</option></select><select id="languageFilter"><option value="all">All languages</option></select><button class="secondary" data-goto="generator">+ Generate</button></div><div class="table-wrap"><table><thead><tr><th>QUESTION</th><th>CLASS / SUBJECT</th><th>CHAPTER</th><th>LEVEL</th><th>VERIFICATION</th><th>STATUS</th></tr></thead><tbody id="questionRows"></tbody></table></div><div id="questionEmpty" class="empty-state"><span>☷</span><b>Your question bank is ready</b><small>Generate demo questions or connect your AI provider to start building it.</small><button class="text-button" data-goto="generator">Open AI Generator →</button></div></div></section>
-      <section class="page" id="page-tests"><div class="page-intro"><div class="eyebrow">ASSESSMENT STUDIO</div><h1>Test <em>Builder</em></h1><p>Create a test from Published questions in your bank. The question set is locked in at creation, so every student sees the same paper.</p></div><div class="panel form-panel"><div class="panel-head"><div><h3>New practice test</h3><p>Only Published questions matching the filters below are included.</p></div></div><form id="testForm"><div class="field-grid">
-        <label>Test title<input id="testTitle" value="Class 9 Science Practice Test" required></label>
-        <label>Board / Curriculum<select id="testBoard"></select></label>
-        <label>Class<select id="testGrade"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9" selected>Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
-        <label id="testStreamField" hidden>Stream<select id="testStream"><option>Science</option><option>Commerce</option><option>Humanities</option></select></label>
-        <label>Subject<select id="testSubject"></select></label>
-        <label>Chapter<select id="testChapter"></select></label>
-        <label id="testChapterOtherField" hidden>Chapter (type manually)<input id="testChapterOther" placeholder="Enter chapter name"></label>
-        <label>Topic<select id="testTopic"></select></label>
-        <label>Difficulty<select id="testDifficulty"><option>Mixed</option><option>Easy</option><option>Medium</option><option>Hard</option></select></label>
-        <label>Language<select id="testLanguage"><option>Hindi + English</option><option>Hindi</option><option>English</option></select></label>
-        <label>Number of questions<input id="testCount" type="number" min="1" max="200" value="20"></label>
-        <label>Duration (minutes)<input id="testDuration" type="number" min="5" max="180" value="30"></label>
-      </div>
-      <label style="display:flex;flex-direction:column;gap:7px;color:#657188;font-size:10px;font-weight:700;margin-top:14px">Instructions for students (optional)<textarea id="testInstructions" rows="3" style="border:1px solid #e4e8f0;border-radius:8px;padding:9px 11px;font:inherit;font-size:11px;color:#26334c;resize:vertical" placeholder="e.g. Do not refresh the page. Each question carries 1 mark. There is no negative marking."></textarea></label>
-      <div class="form-actions"><button class="primary" type="submit">Create test →</button></div></form></div><div class="panel activity-panel"><div class="panel-head"><div><h3>Created tests</h3><p>Assessments saved online for students.</p></div></div><div id="testList" class="empty-state compact"><span>◷</span><b>No tests created</b></div></div></section>
-      <section class="page" id="page-automation"><div class="page-intro"><div class="eyebrow">SCHEDULED WORKFLOWS</div><h1>Content <em>Automation</em></h1><p>A GitHub Action runs this daily. Status below reflects what the backend actually reports, not an intended policy.</p></div><div class="automation-grid"><article class="panel"><div class="automation-icon">☼</div><h3>Daily generation</h3><p>One curriculum chapter from <code>curriculum.json</code> is generated via Gemini every day at 06:00 IST.</p><span class="enabled-tag" id="automationStatusTag">Checking…</span></article><article class="panel"><div class="automation-icon">✓</div><h3>Auto Publishing quality gate</h3><p>Structural checks, duplicate-option checks, explanation-length checks and any AI-flagged uncertainty all run before an item can go live. Anything that fails is saved "Needs review", not published and not discarded.</p><span class="enabled-tag">ACTIVE</span></article></div><div class="panel activity-panel"><div class="panel-head"><div><h3>Recent automation runs</h3><p>Pulled live from the backend — these happen even when no one has this dashboard open.</p></div><a class="text-button" href="https://github.com/Aistudywala/aistudywala-backend/actions/workflows/daily-automation.yml" target="_blank" rel="noopener">View GitHub Action →</a></div><div id="automationRuns" class="empty-state compact"><span>◷</span><b>Checking for automation runs…</b></div></div><div class="panel schedule-panel"><h3>Daily schedule</h3><div class="schedule-row"><b>00:30 UTC</b><span>06:00 IST — GitHub Action calls <code>/api/automation/run-daily</code></span><small>Generate</small></div><div class="schedule-row"><b>instantly after</b><span>Quality gate runs on every generated item</span><small>Verify</small></div><div class="schedule-row"><b>instantly after</b><span>Passed items saved Published / failed items saved Needs review</span><small>Publish</small></div><p class="form-hint">Setup needed once: add <code>AUTOMATION_SECRET</code> as a GitHub Actions secret on the backend repo and as a matching Render environment variable. Until that's set, the Action runs but the backend returns 401 (shown below as "Not configured").</p></div></section>
-      <section class="page" id="page-settings"><div class="page-intro"><div class="eyebrow">WORKSPACE CONFIGURATION</div><h1>Platform <em>Settings</em></h1><p>Your selected product configuration and connection status.</p></div><div class="settings-grid"><div class="panel settings-card"><h3>Project configuration</h3><div class="setting-row"><span>Brand</span><b>AIStudyWala</b></div><div class="setting-row"><span>Coverage</span><b>Class 6–12</b></div><div class="setting-row"><span>Boards</span><b>All State Boards + CBSE</b></div><div class="setting-row"><span>Content</span><b>MCQ + Notes + Practice</b></div><div class="setting-row"><span>Business model</span><b>Freemium</b></div><div class="setting-row"><span>Question target</span><b>1,000,000</b></div></div><div class="panel settings-card"><h3>AI provider connection</h3><div class="connection-status" id="connectionStatus"><span class="connection-dot"></span><div><b>Checking backend…</b><small>Looking for the AIStudyWala backend.</small></div></div><p class="form-hint">Live AI generation and the shared question bank run through a Node backend connected to Supabase and Google Gemini. Secret keys live only on that server, never in this browser.</p></div></div><div class="panel settings-card danger-zone"><h3>Local workspace data</h3><p>When the backend is reachable, questions and tests are stored in the shared Supabase database. If it's unreachable, this MVP falls back to this browser's local storage only. Clearing site data removes the local fallback copy.</p><button class="danger-button" id="clearData">Clear local demo data</button></div></section>
-      <footer class="footer">AIStudyWala <span>•</span> Working MVP <span>•</span> Live Supabase database + Gemini AI generation</footer>
+
+      <!-- ---- My Courses ---- -->
+      <section class="page" id="page-courses">
+        <div class="page-intro"><div class="eyebrow">LEARN</div><h1>My <em>Courses</em></h1><p id="coursesSubtitle">Subjects for your class.</p></div>
+        <div id="courseCards"></div>
+      </section>
+
+      <!-- ---- Daily Practice ---- -->
+      <section class="page" id="page-daily">
+        <div class="page-intro"><div class="eyebrow">LEARN</div><h1>Daily <em>Practice</em></h1><p>A new chapter every day — no timer, just practice.</p></div>
+        <div class="panel" id="dailyPanel"></div>
+      </section>
+
+      <!-- ---- Practice Tests ---- -->
+      <section class="page" id="page-tests">
+        <div class="page-intro"><div class="eyebrow">ASSESSMENT</div><h1>Practice <em>Tests</em></h1><p>Pick a test to start. Questions are drawn from the published question bank.</p></div>
+        <div id="testCards"></div>
+      </section>
+
+      <!-- ---- Test History ---- -->
+      <section class="page" id="page-history">
+        <div class="page-intro"><div class="eyebrow">PROGRESS</div><h1>Test <em>History</em></h1></div>
+        <div id="attemptRows" class="empty-state compact"><span>◷</span><b>No attempts yet</b></div>
+      </section>
+
+      <!-- ---- Performance ---- -->
+      <section class="page" id="page-performance">
+        <div class="page-intro"><div class="eyebrow">PROGRESS</div><h1><em>Performance</em></h1><p>How your scores have moved over your last attempts.</p></div>
+        <div class="panel"><div class="bar-chart" id="perfChart"></div></div>
+        <div class="section-heading" style="margin-top:24px"><div><h2>Weak chapters</h2><p>Lowest average score by chapter — worth another look.</p></div></div>
+        <div class="panel" id="weakChapters"></div>
+      </section>
+
+      <!-- ---- My Profile ---- -->
+      <section class="page" id="page-profile">
+        <div class="page-intro"><div class="eyebrow">ACCOUNT</div><h1>My <em>Profile</em></h1><p>Your board and class, used to pick your courses and daily practice.</p></div>
+        <div class="panel" style="max-width:420px">
+          <form id="profileForm">
+            <div class="auth-field"><label>Board</label><select id="profileBoard"></select></div>
+            <div class="auth-field"><label>Class</label><select id="profileGrade"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></div>
+            <button class="primary" type="submit">Save profile</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ---- Instructions (pre-test) ---- -->
+      <section class="page" id="page-instructions">
+        <div class="panel">
+          <h2 id="instrTitle">Test</h2>
+          <p id="instrMeta" style="color:var(--muted);font-size:11px"></p>
+          <div class="instructions-box" id="instrText"></div>
+          <div class="form-actions"><button class="secondary" id="instrBack">← Back</button><button class="primary" id="instrStart">I have read the instructions — Start test →</button></div>
+        </div>
+      </section>
+
+      <!-- ---- Quiz (test-taking) ---- -->
+      <section class="page" id="page-quiz">
+        <div class="quiz-top">
+          <div><h2 id="quizTitle" style="margin:0">Test</h2><p id="quizMeta" style="margin:4px 0 0;color:var(--muted);font-size:11px"></p></div>
+          <div style="display:flex;gap:10px;align-items:center"><span class="timer-pill" id="timerPill">00:00</span><button class="secondary" id="quitQuiz">Exit</button></div>
+        </div>
+        <div class="quiz-layout">
+          <div>
+            <div id="quizQuestions"></div>
+            <div class="quiz-nav">
+              <div class="left-btns"><button class="secondary" id="markReview">🚩 Mark for review</button><button class="secondary" id="clearResponse">Clear response</button></div>
+              <div class="right-btns"><button class="secondary" id="prevQ">← Previous</button><button class="primary" id="nextQ">Save &amp; next →</button></div>
+            </div>
+            <div class="form-actions"><button class="primary" id="submitQuiz" style="background:#198a65">Submit test →</button></div>
+          </div>
+          <div class="palette-box">
+            <h4>Question palette</h4>
+            <div class="palette-grid" id="paletteGrid"></div>
+            <div class="palette-legend">
+              <div><span style="background:#1b9e9a"></span>Answered</div>
+              <div><span style="background:#e0a24e"></span>Marked for review</div>
+              <div><span style="background:linear-gradient(135deg,#1b9e9a 50%,#e0a24e 50%)"></span>Answered &amp; marked</div>
+              <div><span style="background:#fff;border:1px solid #e4e8f0"></span>Not answered</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---- Result ---- -->
+      <section class="page" id="page-result">
+        <div class="panel result-score">
+          <strong id="resultScore">0/0</strong>
+          <p id="resultNote">Nice work.</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            <button class="primary" id="resultBack">Back to tests</button>
+            <button class="secondary" id="downloadReport">⬇ Download PDF report</button>
+            <button class="secondary" id="downloadCertificate" hidden>🏆 Download certificate</button>
+          </div>
+        </div>
+        <div class="section-heading" style="margin-top:22px"><div><h2>Answers &amp; explanations</h2></div></div>
+        <div id="resultExplain"></div>
+      </section>
+
+      <footer class="footer">AIStudyWala <span>•</span> Student Portal</footer>
     </main>
   </div>
+
   <div class="toast" id="toast" role="status"></div>
-  <div class="modal-overlay" id="qDetailOverlay" hidden><div class="modal-box">
-    <div class="modal-head"><h3>Question details</h3><button class="icon-button" id="qDetailClose">✕</button></div>
-    <div class="modal-body">
-      <div class="meta-grid">
-        <div><label>Question ID</label><code id="qdId">—</code></div>
-        <div><label>Source</label><span id="qdSource">—</span></div>
-        <div><label>Board / Class / Subject</label><span id="qdCurriculum">—</span></div>
-        <div><label>Chapter / Topic</label><span id="qdChapterTopic">—</span></div>
-        <div><label>Version</label><span id="qdVersion">—</span></div>
-        <div><label>Created</label><span id="qdCreated">—</span></div>
-      </div>
-      <div class="qd-question"><b id="qdQuestionEn"></b><p id="qdQuestionHi" class="hindi"></p></div>
-      <div class="option-grid" id="qdOptions"></div>
-      <div class="explanation"><b>Explanation</b><p id="qdExplanation"></p><p id="qdExplanationHi" class="hindi"></p></div>
-      <div class="field-grid" style="margin-top:16px">
-        <label>Status<select id="qdStatus"><option>Draft</option><option>Published</option><option>Needs review</option><option>Rejected</option></select></label>
-        <label>Verification status<select id="qdVerification"><option>Unverified</option><option>Verified</option><option>Rejected</option></select></label>
-        <label>Reference<input id="qdReference" placeholder="e.g. NCERT Textbook, Ch. 1"></label>
-      </div>
-    </div>
-    <div class="form-actions"><button class="secondary" id="qDetailClose2">Close</button><button class="primary" id="qdSave">Save changes</button></div>
-  </div></div>
   <script src="/curriculum-data.js?v=1796757800"></script>
-  <script src="/app.js?v=1796757800"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="/student.js?v=1796757800"></script>
 </body></html>
