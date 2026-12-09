@@ -288,17 +288,17 @@ function statusPillClass(s){ return s==='Published'?'published':s==='Rejected'?'
 function renderQuestions(){
   populateQuestionFilters();
   const qs=getQuestions(),term=$('questionSearch').value.toLowerCase();
-  const f={status:$('statusFilter').value,board:$('boardFilter').value,grade:$('gradeFilter').value,subject:$('subjectFilter').value,chapter:$('chapterFilter').value,difficulty:$('difficultyFilter').value,language:$('languageFilter').value};
+  const f={status:$('statusFilter').value,verification:$('verificationFilter').value,board:$('boardFilter').value,grade:$('gradeFilter').value,subject:$('subjectFilter').value,chapter:$('chapterFilter').value,difficulty:$('difficultyFilter').value,language:$('languageFilter').value};
   const filtered=qs.filter(q=>
-    (f.status==='all'||q.status===f.status) && (f.board==='all'||q.board===f.board) && (f.grade==='all'||String(q.grade)===f.grade) &&
+    (f.status==='all'||q.status===f.status) && (f.verification==='all'||(q.verification_status||'Unverified')===f.verification) && (f.board==='all'||q.board===f.board) && (f.grade==='all'||String(q.grade)===f.grade) &&
     (f.subject==='all'||q.subject===f.subject) && (f.chapter==='all'||q.chapter===f.chapter) && (f.difficulty==='all'||q.difficulty===f.difficulty) &&
     (f.language==='all'||q.language===f.language) &&
     [q.question,q.questionHi,q.subject,q.chapter,q.board].join(' ').toLowerCase().includes(term));
-  $('questionRows').innerHTML=filtered.map(q=>`<tr class="clickable" data-id="${escapeHtml(q.id||'')}"><td><div class="table-question">${escapeHtml(q.question)}</div><small>${escapeHtml(q.questionHi||'')}</small></td><td>${escapeHtml(q.board)}<br><small>Class ${escapeHtml(String(q.grade))} · ${escapeHtml(q.subject)}</small></td><td>${escapeHtml(q.chapter)}</td><td><span class="level ${(q.difficulty||'medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></td><td><span class="status-pill ${(q.verification_status==='Verified')?'published':(q.verification_status==='Rejected'?'rejected':'draft')}">${escapeHtml(q.verification_status||'Unverified')}</span></td><td><span class="status-pill ${statusPillClass(q.status)}">${escapeHtml(q.status)}</span></td></tr>`).join('');
+  $('questionRows').innerHTML=filtered.map(q=>`<tr class="clickable" data-id="${escapeHtml(q.id||'')}"><td><div class="table-question">${escapeHtml(q.question)}</div><small>${escapeHtml(q.questionHi||'')}</small></td><td>${escapeHtml(q.board)}<br><small>Class ${escapeHtml(String(q.grade))} · ${escapeHtml(q.subject)}</small></td><td>${escapeHtml(q.chapter)}</td><td><span class="level ${(q.difficulty||'medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></td><td><span class="status-pill ${(q.verification_status==='Verified')?'published':(q.verification_status==='Rejected'?'rejected':'draft')}">${escapeHtml(q.verification_status||'Unverified')}</span></td><td><span class="status-pill ${statusPillClass(q.status)}"${q.status==='Needs review'&&q.reviewNote?` title="${escapeHtml(q.reviewNote)}"`:''}>${escapeHtml(q.status)}</span>${q.status==='Needs review'&&q.reviewNote?' <span style="color:#bd594d;cursor:help" title="'+escapeHtml(q.reviewNote)+'">⚠</span>':''}</td></tr>`).join('');
   $('questionEmpty').style.display=filtered.length?'none':'flex';
   $('questionRows').querySelectorAll('tr[data-id]').forEach(tr=>tr.addEventListener('click',()=>openQuestionDetail(tr.dataset.id)));
 }
-['questionSearch','statusFilter','boardFilter','gradeFilter','subjectFilter','chapterFilter','difficultyFilter','languageFilter'].forEach(id=>{
+['questionSearch','statusFilter','verificationFilter','boardFilter','gradeFilter','subjectFilter','chapterFilter','difficultyFilter','languageFilter'].forEach(id=>{
   $(id).addEventListener(id==='questionSearch'?'input':'change', renderQuestions);
 });
 
@@ -314,6 +314,13 @@ function openQuestionDetail(id){
   $('qdChapterTopic').textContent = `${q.chapter||'—'}${q.topic?' · '+q.topic:''}`;
   $('qdVersion').textContent = q.version || 1;
   $('qdCreated').textContent = q.createdAt ? new Date(q.createdAt).toLocaleString() : '—';
+  const noteEl = $('qdReviewNote');
+  if (q.reviewNote && q.reviewNote.trim()) {
+    noteEl.innerHTML = `<b>⚠ Flagged for review</b>${escapeHtml(q.reviewNote)}`;
+    noteEl.style.display = 'block';
+  } else {
+    noteEl.style.display = 'none';
+  }
   $('qdQuestionEn').textContent = q.question || '';
   $('qdQuestionHi').textContent = q.questionHi || '';
   const correctIdx = q.correctIndex ?? q.correct_index;
