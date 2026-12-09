@@ -433,28 +433,67 @@ function parseWordQuestionsHtml(html){
   return { valid, invalid };
 }
 
+// Same loose normalization the backend's own dedupe check uses (lowercase,
+// strip punctuation, collapse whitespace) so a trivially-reworded repeat
+// still counts as the same question, not just an exact string match.
+function normalizeQForDup(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9ऀ-ॿ\s]/g, '').replace(/\s+/g, ' ').trim(); }
+
+let importParseBuckets = { toImport: [], dupBank: [], dupFile: [] };
+function splitImportDuplicates(validList){
+  const existingNorm = new Set(getQuestions().map(q => normalizeQForDup(q.question)).filter(Boolean));
+  const seenInFile = new Set();
+  const toImport = [], dupBank = [], dupFile = [];
+  for (const q of validList) {
+    const norm = normalizeQForDup(q.question);
+    if (norm && existingNorm.has(norm)) { dupBank.push(q); continue; }
+    if (norm && seenInFile.has(norm)) { dupFile.push(q); continue; }
+    if (norm) seenInFile.add(norm);
+    toImport.push(q);
+  }
+  return { toImport, dupBank, dupFile };
+}
+function renderImportSummary(invalidCount){
+  const { toImport, dupBank, dupFile } = importParseBuckets;
+  const includeDupes = $('importIncludeDupes').checked;
+  const dupCount = dupBank.length + dupFile.length;
+  importedQuestions = includeDupes
+    ? [...toImport, ...dupBank.map(q => ({ ...q, reviewNote: 'Possible duplicate: already in your question bank' })), ...dupFile.map(q => ({ ...q, reviewNote: 'Possible duplicate: repeated within this file' }))]
+    : toImport;
+  const parts = [`Found ${toImport.length + dupCount + invalidCount} question(s) in the file`, `${toImport.length} new`];
+  if (dupBank.length) parts.push(`${dupBank.length} already in your question bank`);
+  if (dupFile.length) parts.push(`${dupFile.length} repeated within the file`);
+  if (invalidCount) parts.push(`${invalidCount} skipped (no matching answer or missing option)`);
+  $('importSummaryText').textContent = parts[0] + ': ' + parts.slice(1).join(', ') + (dupCount ? (includeDupes ? ' — duplicates will be imported too (flagged for review).' : ' — duplicates are excluded by default.') : '.');
+  $('importDupRow').hidden = dupCount === 0;
+  const previewList = importedQuestions;
+  $('importPreview').innerHTML = previewList.length ? previewList.slice(0, 5).map((q, i) => `<article class="generated-question"><div class="q-top"><span>PREVIEW ${i + 1}</span>${q.reviewNote ? `<span class="level hard">${escapeHtml(q.reviewNote)}</span>` : ''}</div><b>${escapeHtml(q.question)}</b><div class="option-grid">${q.options.map((o, j) => `<div class="option ${j === q.correctIndex ? 'correct' : ''}"><span>${'ABCD'[j]}</span>${escapeHtml(o)}</div>`).join('')}</div></article>`).join('') : '<p class="form-hint">Nothing left to import — check the counts above.</p>';
+  $('importConfirmBtn').disabled = importedQuestions.length === 0;
+}
+$('importIncludeDupes').addEventListener('change', () => renderImportSummary(window.__importInvalidCount || 0));
+
 $('importDocxBtn').addEventListener('click', async () => {
   const file = $('importDocxFile').files && $('importDocxFile').files[0];
   if (!file) { toast('Pick a .docx file first.'); return; }
   if (!window.mammoth) { toast('Word-reading library did not load — check your connection and reload the page.'); return; }
   const btn = $('importDocxBtn'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Reading file…';
   try {
+    if (dbConfigured) await syncQuestionsFromBackend(); // fresh bank, so duplicate-of-existing checks are accurate
     const arrayBuffer = await file.arrayBuffer();
     const result = await mammoth.convertToHtml({ arrayBuffer });
     const { valid, invalid } = parseWordQuestionsHtml(result.value || '');
-    importedQuestions = valid;
+    importParseBuckets = splitImportDuplicates(valid);
+    window.__importInvalidCount = invalid.length;
     $('importSummary').hidden = false;
-    $('importSummaryText').textContent = `Found ${valid.length + invalid.length} question(s) in the file: ${valid.length} parsed correctly, ${invalid.length} skipped (no matching answer or missing option — these won't be imported).`;
-    $('importPreview').innerHTML = valid.length ? valid.slice(0, 5).map((q, i) => `<article class="generated-question"><div class="q-top"><span>PREVIEW ${i + 1}</span></div><b>${escapeHtml(q.question)}</b><div class="option-grid">${q.options.map((o, j) => `<div class="option ${j === q.correctIndex ? 'correct' : ''}"><span>${'ABCD'[j]}</span>${escapeHtml(o)}</div>`).join('')}</div></article>`).join('') : '<p class="form-hint">No valid questions found — check that the file has numbered questions with (A)(B)(C)(D) options and an answer.</p>';
-    $('importConfirmBtn').disabled = valid.length === 0;
-    toast(valid.length ? `Parsed ${valid.length} question(s). Review the preview below, then save.` : 'Could not find any valid questions in that file.');
+    $('importIncludeDupes').checked = false;
+    renderImportSummary(invalid.length);
+    toast(importedQuestions.length ? `Parsed ${valid.length} question(s). Review the preview below, then save.` : 'Could not find any new, valid questions in that file.');
   } catch (err) {
     toast('Could not read that Word file: ' + (err.message || 'unknown error'));
   } finally {
     btn.disabled = false; btn.textContent = original;
   }
 });
-$('importCancelBtn').addEventListener('click', () => { importedQuestions = []; $('importSummary').hidden = true; $('importDocxFile').value = ''; });
+$('importCancelBtn').addEventListener('click', () => { importedQuestions = []; importParseBuckets = { toImport: [], dupBank: [], dupFile: [] }; $('importSummary').hidden = true; $('importDocxFile').value = ''; });
 $('importConfirmBtn').addEventListener('click', async () => {
   if (!importedQuestions.length) return;
   if (!$('generatorForm').reportValidity()) return;
