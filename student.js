@@ -36,6 +36,14 @@ function setAuthMode(signup) {
 }
 $('authSwitchBtn').addEventListener('click', () => setAuthMode(!isSignup));
 
+// ---- Landing screen (home page shows this first, not the login form) ----
+$('goStudentLogin').addEventListener('click', () => {
+  $('landingShell').hidden = true; $('authShell').hidden = false;
+});
+$('backToLanding').addEventListener('click', () => {
+  $('authShell').hidden = true; $('landingShell').hidden = false; showError('');
+});
+
 $('authForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   showError('');
@@ -64,7 +72,7 @@ $('authForm').addEventListener('submit', async (e) => {
 $('logoutBtn').addEventListener('click', async () => {
   await sb.auth.signOut();
   session = null;
-  $('appShell').hidden = true; $('authShell').hidden = false;
+  $('appShell').hidden = true; $('authShell').hidden = true; $('landingShell').hidden = false;
 });
 
 // ---- Page navigation (mirrors the admin dashboard's sidebar pattern) ----
@@ -84,7 +92,7 @@ function go(page) {
 document.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); go(b.dataset.page); }));
 
 async function enterApp() {
-  $('authShell').hidden = true; $('appShell').hidden = false;
+  $('landingShell').hidden = true; $('authShell').hidden = true; $('appShell').hidden = false;
   const email = session.user.email || 'Student';
   const initial = email[0].toUpperCase();
   $('whoami').textContent = email;

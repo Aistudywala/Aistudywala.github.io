@@ -94,11 +94,26 @@
   </style>
 </head>
 <body>
-  <!-- ---- Auth screen (shown when signed out) ---- -->
-  <div class="student-shell" id="authShell">
+  <!-- ---- Landing screen (shown first, signed-out visitors) ---- -->
+  <div class="student-shell" id="landingShell">
+    <div class="student-top">
+      <a class="student-brand" href="/index.html"><span class="brand-mark">A</span> AIStudyWala</a>
+    </div>
+    <div class="panel" style="max-width:480px;margin:50px auto;padding:36px;text-align:center">
+      <h2 style="font:800 22px Manrope;margin:0 0 8px">Welcome to AIStudyWala</h2>
+      <p style="color:var(--muted);font-size:12px;margin:0 0 28px;line-height:1.6">Free Class 6-12 practice tests, daily MCQs, notes and an AI doubt-solving tutor — in Hindi and English.</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <button class="primary" id="goStudentLogin" type="button" style="width:100%;padding:14px;font-size:12px">🎓&nbsp; Student login</button>
+        <a class="secondary" href="/admin.html" style="width:100%;padding:14px;font-size:12px;text-decoration:none;display:block;text-align:center;box-sizing:border-box">⚙&nbsp; Admin login</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---- Auth screen (shown after clicking Student login) ---- -->
+  <div class="student-shell" id="authShell" hidden>
     <div class="student-top">
       <a class="student-brand" href="/index.html"><span class="brand-mark">A</span> AIStudyWala <span style="color:#8b7bed">Students</span></a>
-      <a class="secondary" href="/admin.html" style="text-decoration:none;padding:9px 13px;border-radius:9px;font-size:11px;font-weight:700;color:#59657c">Admin ↗</a>
+      <button class="secondary" id="backToLanding" type="button" style="padding:9px 13px;border-radius:9px;font-size:11px;font-weight:700;color:#59657c">&larr; Back</button>
     </div>
     <section id="authView">
       <div class="panel auth-card">
