@@ -48,6 +48,9 @@ $('footerLoginLink')?.addEventListener('click', (e) => { e.preventDefault(); ope
 document.querySelectorAll('.class-chip').forEach(btn => {
   btn.addEventListener('click', () => { toast(`Sign in to start Class ${btn.dataset.class} practice`); openLogin(btn.dataset.class); });
 });
+['resNotesBtn', 'resQuestionsBtn', 'resPapersBtn'].forEach(id => {
+  $(id)?.addEventListener('click', () => openLogin());
+});
 const homeSearch = $('homeSearchInput');
 if (homeSearch) {
   homeSearch.addEventListener('keydown', (e) => {

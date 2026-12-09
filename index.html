@@ -6,7 +6,7 @@
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://aistudywala.github.io/">
   <meta name="theme-color" content="#101b36"><title>AIStudyWala | Student Portal</title>
-  <link rel="stylesheet" href="/styles.css?v=1796790423">
+  <link rel="stylesheet" href="/styles.css?v=1796790846">
   <style>
     body{background:var(--bg)}
     .student-shell{max-width:980px;margin:0 auto;padding:30px 20px 60px}
@@ -117,6 +117,34 @@
     .mega-footer a{display:block;color:#8c9ab8;text-decoration:none;font-size:11px;margin-bottom:10px}
     .mega-footer a:hover{color:#fff}
     .mega-footer-bottom{max-width:1100px;margin:30px auto 0;border-top:1px solid #2a3855;padding-top:16px;font-size:10px;color:#687794;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .about-block{max-width:1100px;margin:0 auto 40px;border-bottom:1px solid #2a3855;padding-bottom:36px}
+    .about-block h3{color:#fff;font:800 15px Manrope;margin:22px 0 8px}
+    .about-block h3:first-child{margin-top:0}
+    .about-block p{font-size:11px;line-height:1.8;color:#9da9c0;margin:0;max-width:980px}
+    /* ---- Chat-doodle hero illustration ---- */
+    .chat-scene{position:relative;width:100%;height:100%;min-height:260px}
+    .chat-scene .orbit{border-color:#ffffff30}
+    .chat-avatar{position:absolute;width:118px;height:118px;border-radius:50%;display:grid;place-items:center;font:800 40px Manrope;color:#fff;box-shadow:0 14px 30px rgba(0,0,0,.18);border:3px solid #ffffff55}
+    .chat-avatar.a1{left:30px;top:70px;background:linear-gradient(135deg,#9d8cff,#6455d7)}
+    .chat-avatar.a2{right:20px;bottom:30px;background:linear-gradient(135deg,#ffb37a,#e8593c)}
+    .chat-dot{position:absolute;width:9px;height:9px;border-radius:50%;background:#ffd166}
+    .chat-bubble{position:absolute;background:#fff;color:#17233d;font-size:10.5px;font-weight:700;padding:9px 13px;border-radius:14px;box-shadow:0 10px 24px rgba(10,15,40,.18);max-width:150px;line-height:1.4}
+    .chat-bubble.b1{left:0;top:10px}
+    .chat-bubble.b2{right:0;bottom:110px;background:#17233d;color:#fff}
+    /* ---- Trust stats row ---- */
+    .trust-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0;text-align:center}
+    .trust-stat{padding:18px 10px}
+    .trust-stat .ts-icon{font-size:22px;margin-bottom:8px}
+    .trust-stat b{display:block;font:800 18px Manrope;color:#17233d}
+    .trust-stat span{font-size:10px;color:#8993a5}
+    /* ---- Resource cards ---- */
+    .resource-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:10px}
+    .resource-card{border-radius:14px;padding:22px;color:#fff;min-height:140px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;border:0;text-align:left;font-family:inherit}
+    .resource-card b{font:800 14px Manrope;display:flex;align-items:center;justify-content:space-between}
+    .resource-card p{font-size:10.5px;line-height:1.6;margin:10px 0 0;color:#ffffffcc}
+    .resource-card.c1{background:linear-gradient(135deg,#6657d8,#9d8cff)}
+    .resource-card.c2{background:linear-gradient(135deg,#1b9e9a,#1b7e9a)}
+    .resource-card.c3{background:linear-gradient(135deg,#e0a24e,#e8593c)}
   </style>
 </head>
 <body>
@@ -145,15 +173,24 @@
         <button class="primary" id="heroStartBtn" type="button">Start practicing free <span>&rarr;</span></button>
       </div>
       <div class="hero-art">
-        <div class="orbit orbit-one"></div>
-        <div class="orbit orbit-two"></div>
-        <div class="book-illustration">
-          <div class="book-spine"></div>
-          <div class="book-face"><span>A</span><b>LEARN<br>BETTER</b><small>STUDY &bull; PRACTICE &bull; EXCEL</small></div>
+        <div class="chat-scene">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="chat-avatar a1">A</div>
+          <div class="chat-avatar a2">S</div>
+          <div class="chat-bubble b1">Doubt? Ask the AI tutor &#10024;</div>
+          <div class="chat-bubble b2">AIStudyWala helps you practice every day &#128218;</div>
+          <div class="chat-dot" style="left:10px;top:40px"></div>
+          <div class="chat-dot" style="right:150px;bottom:10px"></div>
         </div>
-        <div class="floating-chip chip-top">&#10022; AI powered</div>
-        <div class="floating-chip chip-bottom">&#10003; Free forever</div>
       </div>
+    </div>
+
+    <div class="trust-stats">
+      <div class="trust-stat"><div class="ts-icon">&#10024;</div><b>AI Powered</b><span>Fresh questions, every chapter</span></div>
+      <div class="trust-stat"><div class="ts-icon">&#128221;</div><b>10,000+</b><span>Practice questions &amp; notes</span></div>
+      <div class="trust-stat"><div class="ts-icon">&#128172;</div><b>24x7</b><span>AI doubt-solving tutor</span></div>
+      <div class="trust-stat"><div class="ts-icon">&#128161;</div><b>Free</b><span>Always, no hidden cost</span></div>
     </div>
 
     <div class="pw-search">
@@ -184,6 +221,24 @@
       </div>
     </div>
 
+    <div>
+      <div class="section-heading"><div><h2>Study resources</h2><p>A diverse set of material to support your learning.</p></div></div>
+      <div class="resource-grid">
+        <button class="resource-card c1" id="resNotesBtn" type="button">
+          <b>Notes <span>&#128214;</span></b>
+          <p>Chapter-wise notes that break down tricky concepts into easy, exam-ready language.</p>
+        </button>
+        <button class="resource-card c2" id="resQuestionsBtn" type="button">
+          <b>Practice questions <span>&#9997;</span></b>
+          <p>Thousands of AI-generated MCQs and short/long answers, aligned to your syllabus.</p>
+        </button>
+        <button class="resource-card c3" id="resPapersBtn" type="button">
+          <b>Sample &amp; previous papers <span>&#128196;</span></b>
+          <p>Practice with full-length timed tests modelled on real exam papers.</p>
+        </button>
+      </div>
+    </div>
+
     <div class="promo-banner">
       <div><h3>Start practicing today &mdash; it's free</h3><p>Create an account in seconds and take your first test right away.</p></div>
       <button class="primary" id="promoStartBtn" type="button">Create free account</button>
@@ -196,19 +251,60 @@
           <a href="#features">Practice Tests</a>
           <a href="#features">Daily Practice</a>
           <a href="#features">Notes</a>
+          <a href="#features">Short &amp; Long Answers</a>
           <a href="#features">Performance Tracking</a>
+          <a href="#features">AI Doubt Tutor</a>
+          <a href="#features">Certificates</a>
         </div>
         <div>
           <h4>Classes</h4>
-          <a href="#classes">Class 6&ndash;8</a>
-          <a href="#classes">Class 9&ndash;10</a>
-          <a href="#classes">Class 11&ndash;12</a>
+          <a href="#classes" data-class="6">Class 6</a>
+          <a href="#classes" data-class="7">Class 7</a>
+          <a href="#classes" data-class="8">Class 8</a>
+          <a href="#classes" data-class="9">Class 9</a>
+          <a href="#classes" data-class="10">Class 10</a>
+          <a href="#classes" data-class="11">Class 11</a>
+          <a href="#classes" data-class="12">Class 12</a>
+        </div>
+        <div>
+          <h4>NCERT Solutions</h4>
+          <a href="#classes" data-class="6">NCERT Solutions Class 6</a>
+          <a href="#classes" data-class="7">NCERT Solutions Class 7</a>
+          <a href="#classes" data-class="8">NCERT Solutions Class 8</a>
+          <a href="#classes" data-class="9">NCERT Solutions Class 9</a>
+          <a href="#classes" data-class="10">NCERT Solutions Class 10</a>
+          <a href="#classes" data-class="11">NCERT Solutions Class 11</a>
+          <a href="#classes" data-class="12">NCERT Solutions Class 12</a>
+        </div>
+        <div>
+          <h4>Subjects</h4>
+          <a href="#classes">Mathematics</a>
+          <a href="#classes">Science</a>
+          <a href="#classes">Physics</a>
+          <a href="#classes">Chemistry</a>
+          <a href="#classes">Biology</a>
+          <a href="#classes">Social Science</a>
+          <a href="#classes">English</a>
+          <a href="#classes">Hindi</a>
         </div>
         <div>
           <h4>Boards</h4>
           <a href="#classes">CBSE (NCERT)</a>
           <a href="#classes">ICSE / CISCE</a>
-          <a href="#classes">State Boards</a>
+          <a href="#classes">Bihar Board</a>
+          <a href="#classes">UP Board</a>
+          <a href="#classes">MP Board</a>
+          <a href="#classes">Rajasthan Board</a>
+          <a href="#classes">Maharashtra Board</a>
+          <a href="#classes">All State Boards</a>
+        </div>
+        <div>
+          <h4>Exam Prep</h4>
+          <a href="#classes">Olympiad Exams</a>
+          <a href="#classes">NTSE</a>
+          <a href="#classes">Scholarship Tests</a>
+          <a href="#classes">Sample Papers</a>
+          <a href="#classes">Previous Year Papers</a>
         </div>
         <div>
           <h4>AIStudyWala</h4>
@@ -217,6 +313,18 @@
           <a href="/admin.html">Admin</a>
         </div>
       </div>
+
+      <div class="about-block">
+        <h3>Know about AIStudyWala</h3>
+        <p>AIStudyWala is a free Hindi/English edtech platform that provides accessible, AI-powered learning for students from Class 6 to Class 12. We generate chapter-wise practice questions, notes and short/long-answer sets aligned to CBSE, ICSE and state board syllabi, so every student gets exam-ready material without paying a rupee.</p>
+        <h3>We Stand Out Because</h3>
+        <p>We use AI to generate fresh, chapter-wise practice content on demand instead of a fixed, static question bank &mdash; so there's always something new to practice, in both Hindi and English, for every class and board.</p>
+        <h3>Our Key Focus Areas</h3>
+        <p>Timed practice tests with a question palette and instant scoring, short daily practice sets to build a habit, notes and short/long-answer content for exam prep, and performance tracking so students can see exactly which chapters need more work.</p>
+        <h3>What Makes Us Different</h3>
+        <p>Unlike most paid coaching platforms, AIStudyWala is built to be free and bilingual from day one, with content mapped directly to NCERT and state board chapters &mdash; so students across India, not just CBSE Hindi-belt states, get material in the language and syllabus they actually study.</p>
+      </div>
+
       <div class="mega-footer-bottom">
         <span>&copy; AIStudyWala &mdash; Free Class 6-12 practice platform</span>
         <span>Hindi + English &middot; CBSE &amp; State Boards</span>
@@ -464,8 +572,8 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
-  <script src="/curriculum-data.js?v=1796790423"></script>
+  <script src="/curriculum-data.js?v=1796790846"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <script src="/student.js?v=1796790423"></script>
+  <script src="/student.js?v=1796790846"></script>
 </body></html>
