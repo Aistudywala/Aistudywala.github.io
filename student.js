@@ -127,7 +127,18 @@ async function enterApp() {
 // ---- Profile (board + class, stored in Supabase Auth user metadata) ----
 function studentProfile() {
   const md = (session && session.user && session.user.user_metadata) || {};
-  return { board: md.board || 'CBSE', grade: md.grade || '9' };
+  return { board: md.board || 'CBSE', grade: md.grade || '9', plan: md.plan === 'premium' ? 'premium' : 'free' };
+}
+function isPremium() { return studentProfile().plan === 'premium'; }
+function renderPlanCard() {
+  const premium = isPremium();
+  const card = document.querySelector('.plan-card');
+  if (!card) return;
+  if (premium) {
+    card.innerHTML = '<span class="plan-pill">PREMIUM</span><strong id="streakLine">0-day streak</strong><p>Unlimited tests, PDF reports and certificates.</p>';
+  } else {
+    card.innerHTML = '<span class="plan-pill">FREE PLAN</span><strong id="streakLine">0-day streak</strong><p>1 test/day · PDF reports &amp; certificates need Premium. <button type="button" class="text-button" id="upgradeNudge" style="padding:0">Ask your admin to upgrade →</button></p>';
+  }
 }
 function loadProfileForm() {
   $('profileBoard').innerHTML = CURRICULUM.BOARDS.map(b => `<option value="${escapeHtml(b.code)}">${escapeHtml(b.name)}</option>`).join('');
@@ -226,7 +237,15 @@ async function loadTests() {
     </div>`).join('') : '<div class="empty-state compact"><span>◷</span><b>No tests available yet</b><small>Ask your teacher to create one from the admin dashboard.</small></div>';
   $('testCards').querySelectorAll('button[data-i]').forEach(b => b.addEventListener('click', () => openTestInstructions(tests[Number(b.dataset.i)])));
 }
+function testsSubmittedToday() {
+  const today = new Date().toDateString();
+  return allAttempts.filter(a => a.test_id && new Date(a.created_at).toDateString() === today).length;
+}
 async function openTestInstructions(test) {
+  if (!isPremium() && testsSubmittedToday() >= 1) {
+    toast("You've used today's free test. Daily Practice is still unlimited, or ask your admin to upgrade you to Premium for unlimited tests.");
+    return;
+  }
   try {
     const res = await fetch(`${BACKEND_URL}/api/tests/${test.id}/questions`);
     const data = await res.json();
@@ -352,6 +371,12 @@ async function submitTest(auto) {
         body: JSON.stringify({ answers })
       });
       const data = await res.json();
+      if (res.status === 403 && data.upgradeRequired) {
+        toast(data.error || 'Daily free test limit reached — ask your admin to upgrade your plan for unlimited tests.');
+        clearInterval(timerId);
+        go('tests');
+        return;
+      }
       if (!res.ok) throw new Error(data.error || 'Could not submit the test');
       score = data.score; total = data.total;
       breakdown = (data.results || []).map(r => ({
@@ -394,6 +419,9 @@ function showResult() {
   const pct = total ? Math.round(score / total * 100) : 0;
   $('resultNote').textContent = pct === 100 ? 'Perfect score!' : pct >= 60 ? `Good job — ${pct}%. Keep practicing.` : `${pct}%. Review the explanations below and try again.`;
   $('downloadCertificate').hidden = pct < 80;
+  const premium = isPremium();
+  $('downloadReport').textContent = premium ? '⬇ Download PDF report' : '🔒 PDF report (Premium)';
+  $('downloadCertificate').textContent = premium ? '🏆 Download certificate' : '🔒 Certificate (Premium)';
   $('resultExplain').innerHTML = breakdown.map(({ q, picked, correctIdx, ok }, i) => `
     <div class="explain-card">
       <b>${i + 1}. ${escapeHtml(q.question)}${q.question_hi?`<br><span class="hindi">${escapeHtml(q.question_hi)}</span>`:''}</b>
@@ -475,6 +503,7 @@ function renderStudyPlan() {
 }
 function renderDashboard() {
   const p = studentProfile();
+  renderPlanCard();
   const totalAttempts = allAttempts.length;
   $('statTestsTaken').textContent = String(totalAttempts);
 
@@ -573,6 +602,7 @@ document.querySelectorAll('.ai-chip').forEach(chip => chip.addEventListener('cli
 // ---- PDF report + certificate (jsPDF) ----
 function getJsPDF() { return window.jspdf && window.jspdf.jsPDF; }
 $('downloadReport').addEventListener('click', () => {
+  if (!isPremium()) { toast('PDF reports are a Premium feature — ask your admin to upgrade your plan.'); return; }
   const JsPDF = getJsPDF(); if (!JsPDF) { toast('PDF library did not load — check your connection and try again.'); return; }
   const { test, breakdown, score, total, when } = lastResult;
   const doc = new JsPDF();
@@ -596,6 +626,7 @@ $('downloadReport').addEventListener('click', () => {
   doc.save(`AIStudyWala_Report_${test.title.replace(/[^a-z0-9]+/gi, '_')}.pdf`);
 });
 $('downloadCertificate').addEventListener('click', () => {
+  if (!isPremium()) { toast('Certificates are a Premium feature — ask your admin to upgrade your plan.'); return; }
   const JsPDF = getJsPDF(); if (!JsPDF) { toast('PDF library did not load — check your connection and try again.'); return; }
   const { test, score, total, when } = lastResult;
   const doc = new JsPDF({ orientation: 'landscape' });

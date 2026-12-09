@@ -111,9 +111,9 @@ function toast(message) { const el=$('toast'); el.textContent=message; el.classL
 function go(page) {
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
-  const labels={dashboard:'Overview',generator:'AI Content Generator',questions:'Question Bank',content:'Study Content',tests:'Test Builder',automation:'Automation',settings:'Settings'};
+  const labels={dashboard:'Overview',generator:'AI Content Generator',questions:'Question Bank',content:'Study Content',tests:'Test Builder',automation:'Automation',students:'Students',settings:'Settings'};
   $('crumbPage').textContent=labels[page]||'Overview'; $('pageTitle').innerHTML=page==='dashboard'?'Good evening, Admin <span>✦</span>':labels[page];
-  if(page==='questions') renderQuestions(); if(page==='tests') renderTests(); if(page==='dashboard') renderDashboard(); if(page==='automation') renderAutomation(); if(page==='content') renderContent();
+  if(page==='questions') renderQuestions(); if(page==='tests') renderTests(); if(page==='dashboard'){ renderDashboard(); loadAnalytics(); } if(page==='automation') renderAutomation(); if(page==='content') renderContent(); if(page==='students') loadStudents();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
@@ -126,6 +126,75 @@ function renderDashboard(){
  $('progressCount').textContent=qs.length.toLocaleString('en-IN'); $('progressBar').style.width=Math.min(100,qs.length/1000000*100)+'%'; $('progressPct').textContent=(qs.length/1000000*100).toFixed(3)+'% complete';
  const recent=[...runs].reverse().slice(0,4); $('recentActivity').innerHTML=recent.length?recent.map(r=>`<div class="activity-row"><span class="activity-dot">✧</span><div><b>${escapeHtml(r.title)}</b><small>${escapeHtml(r.when)} · ${r.count} questions · ${escapeHtml(r.mode)}</small></div><span class="draft-tag">${escapeHtml(r.status)}</span></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No activity yet</b><small>Your generation and publishing activity will appear here.</small></div>';
 }
+
+// ---- Analytics (Overview page: students/plan split, daily activity, bank status) ----
+async function loadAnalytics(){
+  if (!dbConfigured) return; // offline/local-only mode has no students or shared bank to report on
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/analytics`, { headers: adminHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not load analytics');
+    $('statTotalStudents').textContent = data.totalStudents.toLocaleString('en-IN');
+    $('statPremiumStudents').textContent = data.premiumStudents.toLocaleString('en-IN');
+    $('statFreeStudents').textContent = data.freeStudents.toLocaleString('en-IN');
+    $('statPublishedQuestions').textContent = (data.questionStatusCounts.Published || 0).toLocaleString('en-IN');
+    const maxAttempts = Math.max(1, ...data.dailyActivity.map(d => d.attempts));
+    $('analyticsActivityChart').innerHTML = data.dailyActivity.map(d => {
+      const pct = Math.round((d.attempts / maxAttempts) * 100);
+      const dt = new Date(d.date + 'T00:00:00Z');
+      return `<div class="bar-col"><span class="pct">${d.attempts}</span><div class="bar" style="height:${Math.max(3, pct)}%"></div><span class="date">${dt.getUTCDate()}/${dt.getUTCMonth() + 1}</span></div>`;
+    }).join('');
+    const statusOrder = ['Published', 'Needs review', 'Draft', 'Rejected'];
+    const total = Object.values(data.questionStatusCounts).reduce((a, b) => a + b, 0) || 1;
+    $('analyticsStatusBreakdown').innerHTML = statusOrder.filter(s => data.questionStatusCounts[s]).map(s =>
+      `<div class="status-breakdown-row"><b>${escapeHtml(s)}</b><span>${data.questionStatusCounts[s]} · ${Math.round(data.questionStatusCounts[s] / total * 100)}%</span></div>`
+    ).join('') || '<div class="empty-state compact"><span>☷</span><b>No questions yet</b></div>';
+  } catch (err) {
+    $('analyticsActivityChart').innerHTML = `<div class="empty-state compact"><span>⚠</span><b>Could not load analytics</b><small>${escapeHtml(err.message || 'unknown error')}</small></div>`;
+  }
+}
+
+// ---- Students (Freemium plan management) ----
+let students = [];
+async function loadStudents(){
+  if (!dbConfigured) { $('studentsEmpty').style.display = 'flex'; $('studentsEmpty').querySelector('b').textContent = 'Backend not connected'; return; }
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/admin/students`, { headers: adminHeaders() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not load students');
+    students = data.students;
+    renderStudents();
+  } catch (err) { toast('Could not load students: ' + (err.message || 'unknown error')); }
+}
+function renderStudents(){
+  const term = ($('studentSearch').value || '').toLowerCase();
+  const planFilter = $('studentPlanFilter').value;
+  const filtered = students.filter(s =>
+    (planFilter === 'all' || s.plan === planFilter) &&
+    (!term || (s.email || '').toLowerCase().includes(term)));
+  $('studentRows').innerHTML = filtered.map(s => `
+    <tr><td>${escapeHtml(s.email || '—')}</td>
+    <td>${s.grade ? 'Class ' + escapeHtml(String(s.grade)) : '—'}${s.board ? ' · ' + escapeHtml(s.board) : ''}</td>
+    <td>${s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—'}</td>
+    <td><span class="status-pill ${s.plan === 'premium' ? 'published' : 'draft'}">${s.plan === 'premium' ? 'Premium' : 'Free'}</span></td>
+    <td><button class="plan-toggle ${s.plan === 'premium' ? '' : 'premium'}" data-id="${escapeHtml(s.id)}" data-plan="${s.plan === 'premium' ? 'free' : 'premium'}">${s.plan === 'premium' ? 'Move to Free' : 'Grant Premium'}</button></td></tr>`
+  ).join('');
+  $('studentsEmpty').style.display = filtered.length ? 'none' : 'flex';
+  $('studentRows').querySelectorAll('button[data-id]').forEach(btn => btn.addEventListener('click', async () => {
+    const original = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/admin/students/${btn.dataset.id}/plan`, {
+        method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ plan: btn.dataset.plan })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not update plan');
+      toast(`Plan updated to ${data.plan === 'premium' ? 'Premium' : 'Free'}.`);
+      await loadStudents();
+    } catch (err) { toast('Could not update plan: ' + (err.message || 'unknown error')); btn.disabled = false; btn.textContent = original; }
+  }));
+}
+$('studentSearch')?.addEventListener('input', renderStudents);
+$('studentPlanFilter')?.addEventListener('change', renderStudents);
 // The only offline sample content is a fixed 5-question Class 9 Science set
 // (States of Matter). Honesty matters more than volume here: for any other
 // subject we do NOT relabel that Science content as if it matched — that
@@ -445,7 +514,7 @@ async function checkHealth(){
       $('apiStatus').textContent = aiConfigured ? 'Live AI connected' : 'Backend connected, AI key not set';
       $('generatorMode').textContent = aiConfigured ? 'Live AI (Gemini)' : 'Demo (AI key missing)';
       if ($('connectionStatus')) $('connectionStatus').innerHTML = `<span class="connection-dot" style="background:#2fbf71"></span><div><b>Backend connected</b><small>${BACKEND_URL} — AI: ${aiConfigured?'ready':'not configured'} · Database: ${dbConfigured?'connected (Supabase)':'not configured'} · Automation: ${automationConfigured?'active':'not configured'}</small></div>`;
-      if (dbConfigured) { await syncQuestionsFromBackend(); await syncTestsFromBackend(); await syncContentFromBackend(); renderDashboard(); if(document.getElementById('page-questions').classList.contains('active')) renderQuestions(); if(document.getElementById('page-tests').classList.contains('active')) renderTests(); if(document.getElementById('page-content').classList.contains('active')) renderContent(); }
+      if (dbConfigured) { await syncQuestionsFromBackend(); await syncTestsFromBackend(); await syncContentFromBackend(); renderDashboard(); if(document.getElementById('page-questions').classList.contains('active')) renderQuestions(); if(document.getElementById('page-tests').classList.contains('active')) renderTests(); if(document.getElementById('page-content').classList.contains('active')) renderContent(); if(document.getElementById('page-dashboard').classList.contains('active')) loadAnalytics(); if(document.getElementById('page-students').classList.contains('active')) loadStudents(); }
       await syncRunsFromBackend();
       if(document.getElementById('page-automation').classList.contains('active')) renderAutomation();
       return;
