@@ -36,6 +36,24 @@ function setAuthMode(signup) {
 }
 $('authSwitchBtn').addEventListener('click', () => setAuthMode(!isSignup));
 
+// ---- Google / Facebook sign-in (Supabase Auth OAuth) ----
+// Requires the provider to be enabled in the Supabase dashboard (Authentication
+// → Providers) with a Client ID/Secret from that provider's own developer
+// console — see README for the one-time setup steps; this code works as soon
+// as that's done, no further changes needed here.
+async function oauthSignIn(provider) {
+  showError('');
+  try {
+    const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin + window.location.pathname } });
+    if (error) throw error;
+    // Browser now navigates to the provider; session is picked up by init() on return.
+  } catch (err) {
+    showError(err.message || `Could not start ${provider} sign-in.`);
+  }
+}
+$('googleLoginBtn')?.addEventListener('click', () => oauthSignIn('google'));
+$('facebookLoginBtn')?.addEventListener('click', () => oauthSignIn('facebook'));
+
 // ---- Landing screen (home page shows this first, not the login form) ----
 function openLogin(presetClass) {
   $('landingShell').hidden = true; $('authShell').hidden = false;
@@ -122,6 +140,33 @@ async function enterApp() {
   await Promise.all([loadTests(), loadAttempts()]);
   loadProfileForm();
   go('dashboard');
+  loadNotifications();
+}
+
+// ---- Exam notifications side panel (auto-updated from official RSS feeds) ----
+let notificationsLoaded = false;
+async function loadNotifications() {
+  const el = $('notifList');
+  if (!el) return;
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/notifications`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not load notifications');
+    const items = Array.isArray(data.items) ? data.items : [];
+    if (!items.length) { el.innerHTML = '<div class="notif-empty">No new notifications right now. Check back soon.</div>'; return; }
+    el.innerHTML = items.slice(0, 15).map(it => {
+      const when = it.pubDate ? new Date(it.pubDate) : null;
+      const whenStr = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+      return `<a class="notif-item" href="${escapeHtml(it.link)}" target="_blank" rel="noopener noreferrer">
+        <span class="notif-tag">${escapeHtml(it.category || 'सूचना')}</span>
+        <span class="notif-title">${escapeHtml(it.title)}</span>
+        <span class="notif-meta">${escapeHtml(it.source || '')}${whenStr ? ' · ' + whenStr : ''}</span>
+      </a>`;
+    }).join('');
+    notificationsLoaded = true;
+  } catch (err) {
+    el.innerHTML = '<div class="notif-empty">Notifications are temporarily unavailable.</div>';
+  }
 }
 
 // ---- Profile (board + class, stored in Supabase Auth user metadata) ----
