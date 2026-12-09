@@ -37,9 +37,9 @@ function setAuthMode(signup) {
 $('authSwitchBtn').addEventListener('click', () => setAuthMode(!isSignup));
 
 // ---- Landing screen (home page shows this first, not the login form) ----
-$('goStudentLogin').addEventListener('click', () => {
-  $('landingShell').hidden = true; $('authShell').hidden = false;
-});
+function openLogin() { $('landingShell').hidden = true; $('authShell').hidden = false; }
+$('goStudentLogin').addEventListener('click', openLogin);
+$('heroStartBtn').addEventListener('click', openLogin);
 $('backToLanding').addEventListener('click', () => {
   $('authShell').hidden = true; $('landingShell').hidden = false; showError('');
 });

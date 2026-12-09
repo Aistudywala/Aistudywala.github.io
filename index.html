@@ -94,19 +94,50 @@
   </style>
 </head>
 <body>
-  <!-- ---- Landing screen (shown first, signed-out visitors) ---- -->
-  <div class="student-shell" id="landingShell">
-    <div class="student-top">
+  <!-- ---- Public homepage (shown first, signed-out visitors can browse freely) ---- -->
+  <div id="landingShell">
+    <header style="max-width:1060px;margin:0 auto;padding:22px 20px;display:flex;align-items:center;justify-content:space-between">
       <a class="student-brand" href="/index.html"><span class="brand-mark">A</span> AIStudyWala</a>
-    </div>
-    <div class="panel" style="max-width:480px;margin:50px auto;padding:36px;text-align:center">
-      <h2 style="font:800 22px Manrope;margin:0 0 8px">Welcome to AIStudyWala</h2>
-      <p style="color:var(--muted);font-size:12px;margin:0 0 28px;line-height:1.6">Free Class 6-12 practice tests, daily MCQs, notes and an AI doubt-solving tutor — in Hindi and English.</p>
-      <div style="display:flex;flex-direction:column;gap:12px">
-        <button class="primary" id="goStudentLogin" type="button" style="width:100%;padding:14px;font-size:12px">🎓&nbsp; Student login</button>
-        <a class="secondary" href="/admin.html" style="width:100%;padding:14px;font-size:12px;text-decoration:none;display:block;text-align:center;box-sizing:border-box">⚙&nbsp; Admin login</a>
+      <button class="primary" id="goStudentLogin" type="button" style="font-size:11px;padding:11px 18px">Login</button>
+    </header>
+
+    <section style="max-width:1060px;margin:0 auto;padding:30px 20px 10px;text-align:center">
+      <span class="eyebrow" style="color:#7566df;display:block;margin-bottom:10px">CLASS 6&ndash;12 &middot; HINDI + ENGLISH &middot; CBSE &amp; STATE BOARDS</span>
+      <h1 style="font:800 clamp(26px,4vw,40px)/1.2 Manrope;letter-spacing:-1px;color:#17233d;margin:0 0 14px">Practice smarter with <em style="font-style:normal;color:#7666e6">AIStudyWala</em></h1>
+      <p style="color:var(--muted);font-size:13px;line-height:1.8;max-width:620px;margin:0 auto 26px">Free chapter-wise practice tests, daily MCQs, notes and an AI doubt-solving tutor &mdash; built for Class 6 to 12 students, in Hindi and English.</p>
+      <button class="primary" id="heroStartBtn" type="button" style="padding:14px 28px;font-size:12px">Start practicing free &rarr;</button>
+    </section>
+
+    <section style="max-width:1060px;margin:0 auto;padding:36px 20px">
+      <div class="subject-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+        <div class="panel" style="padding:20px">
+          <div class="stat-icon purple" style="margin-bottom:12px">✧</div>
+          <b style="display:block;font-size:12px;color:#26334c;margin-bottom:6px">AI-generated questions</b>
+          <span style="font-size:11px;color:#8993a5;line-height:1.6">Fresh MCQs, notes and short/long answers for every chapter, generated on demand.</span>
+        </div>
+        <div class="panel" style="padding:20px">
+          <div class="stat-icon blue" style="margin-bottom:12px">📝</div>
+          <b style="display:block;font-size:12px;color:#26334c;margin-bottom:6px">Timed practice tests</b>
+          <span style="font-size:11px;color:#8993a5;line-height:1.6">Full test engine with a question palette, timer and instant scoring.</span>
+        </div>
+        <div class="panel" style="padding:20px">
+          <div class="stat-icon green" style="margin-bottom:12px">☀</div>
+          <b style="display:block;font-size:12px;color:#26334c;margin-bottom:6px">Daily practice</b>
+          <span style="font-size:11px;color:#8993a5;line-height:1.6">A short daily set keeps your streak going and your basics sharp.</span>
+        </div>
+        <div class="panel" style="padding:20px">
+          <div class="stat-icon orange" style="margin-bottom:12px">📈</div>
+          <b style="display:block;font-size:12px;color:#26334c;margin-bottom:6px">Performance tracking</b>
+          <span style="font-size:11px;color:#8993a5;line-height:1.6">See your test history, weak topics and class rank at a glance.</span>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <footer class="footer" style="max-width:1060px;margin:0 auto">
+      <span>&copy; AIStudyWala</span>
+      <span>&middot;</span>
+      <a href="/admin.html" style="color:#a3abba;text-decoration:none">Admin</a>
+    </footer>
   </div>
 
   <!-- ---- Auth screen (shown after clicking Student login) ---- -->
