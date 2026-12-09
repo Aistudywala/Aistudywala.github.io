@@ -55,6 +55,10 @@ const demoQuestions = [
   {question:'Why does evaporation cause cooling?',questionHi:'वाष्पीकरण से ठंडक क्यों उत्पन्न होती है?',options:['All particles stop moving','Higher-energy particles escape from the liquid','The liquid gains heat from air','The mass of liquid increases'],optionsHi:['सभी कण चलना बंद कर देते हैं','अधिक ऊर्जा वाले कण द्रव से बाहर निकल जाते हैं','द्रव हवा से ऊष्मा लेता है','द्रव का द्रव्यमान बढ़ता है'],correctIndex:1,explanation:'Higher-energy particles escape, lowering the average kinetic energy of the remaining liquid and producing cooling.',explanationHi:'अधिक ऊर्जा वाले कण बाहर निकल जाते हैं, जिससे बचे हुए द्रव की औसत गतिज ऊर्जा घटती है और ठंडक महसूस होती है।',difficulty:'Hard',topic:'Evaporation'}
 ];
 function escapeHtml(s='') { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// "COMP" is the grade value used for the Competitive Exams option (Bank
+// Exam / NEET / IIT / JEE / etc. — see curriculum-data.js) — show it as a
+// label instead of the literal "Class COMP" wherever a grade is displayed.
+function formatGradeLabel(g){ return String(g) === 'COMP' ? 'Competitive Exams' : `Class ${escapeHtml(String(g ?? '—'))}`; }
 
 // ---- Cascading Board / Class / Subject / Chapter / Topic ----
 // Factory so the same cascading logic can drive both the AI Content
@@ -66,11 +70,13 @@ function makeCascade(ids){
     $(ids.board).innerHTML = CURRICULUM.BOARDS.map(b=>`<option value="${escapeHtml(b.code)}">${escapeHtml(b.name)}</option>`).join('');
   }
   function populateSubjects(){
+    const isCompetitive = $(ids.grade).value === 'COMP';
     const g = currentGrade();
-    const isSenior = g >= 11;
+    const isSenior = !isCompetitive && g >= 11;
     $(ids.streamField).hidden = !isSenior;
     let list;
-    if (isSenior) { list = CURRICULUM.STREAMS[$(ids.stream).value] || CURRICULUM.STREAMS.Science; }
+    if (isCompetitive) { list = CURRICULUM.COMPETITIVE_EXAMS; }
+    else if (isSenior) { list = CURRICULUM.STREAMS[$(ids.stream).value] || CURRICULUM.STREAMS.Science; }
     else { list = CURRICULUM.getSubjects(g).General; }
     $(ids.subject).innerHTML = list.map(s=>`<option>${escapeHtml(s)}</option>`).join('');
     populateChapters();
@@ -239,7 +245,7 @@ function getContentTypes(){
   if ($('ctLong').checked) types.push('Long Answer');
   return types;
 }
-function showGenerated(list, mode){generated=list; $('generationResult').hidden=false; $('generationSummary').textContent=`${list.length} questions · ${mode} · ${getMeta().board} / Class ${getMeta().grade} / ${getMeta().subject}`; $('generatedList').innerHTML=list.map((q,i)=>`<article class="generated-question"><div class="q-top"><span>QUESTION ${String(i+1).padStart(2,'0')}</span><span class="level ${String(q.difficulty||'Medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></div><b>${escapeHtml(q.question)}</b>${q.questionHi?`<p class="hindi">${escapeHtml(q.questionHi)}</p>`:''}<div class="option-grid">${q.options.map((o,j)=>`<div class="option ${j===q.correctIndex?'correct':''}"><span>${'ABCD'[j]}</span>${escapeHtml(o)}</div>`).join('')}</div><div class="explanation"><b>Correct answer: ${'ABCD'[q.correctIndex]}</b><p>${escapeHtml(q.explanation||'')}</p>${q.explanationHi?`<p class="hindi">${escapeHtml(q.explanationHi)}</p>`:''}</div></article>`).join(''); $('generationResult').scrollIntoView({behavior:'smooth',block:'start'});}
+function showGenerated(list, mode){generated=list; $('generationResult').hidden=false; $('generationSummary').textContent=`${list.length} questions · ${mode} · ${getMeta().board} / ${formatGradeLabel(getMeta().grade)} / ${getMeta().subject}`; $('generatedList').innerHTML=list.map((q,i)=>`<article class="generated-question"><div class="q-top"><span>QUESTION ${String(i+1).padStart(2,'0')}</span><span class="level ${String(q.difficulty||'Medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></div><b>${escapeHtml(q.question)}</b>${q.questionHi?`<p class="hindi">${escapeHtml(q.questionHi)}</p>`:''}<div class="option-grid">${q.options.map((o,j)=>`<div class="option ${j===q.correctIndex?'correct':''}"><span>${'ABCD'[j]}</span>${escapeHtml(o)}</div>`).join('')}</div><div class="explanation"><b>Correct answer: ${'ABCD'[q.correctIndex]}</b><p>${escapeHtml(q.explanation||'')}</p>${q.explanationHi?`<p class="hindi">${escapeHtml(q.explanationHi)}</p>`:''}</div></article>`).join(''); $('generationResult').scrollIntoView({behavior:'smooth',block:'start'});}
 $('demoGenerate').addEventListener('click',()=>{if(!$('generatorForm').reportValidity())return;const m=getMeta(),list=makeDemoQuestions(m.count,m);showGenerated(list,'Demo data');addRun(m,list.length,'Demo','Draft');toast('Demo questions created. Save them to add to your bank.');});
 $('generatorForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -553,7 +559,7 @@ function renderQuestions(){
     (f.subject==='all'||q.subject===f.subject) && (f.chapter==='all'||q.chapter===f.chapter) && (f.difficulty==='all'||q.difficulty===f.difficulty) &&
     (f.language==='all'||q.language===f.language) &&
     [q.question,q.questionHi,q.subject,q.chapter,q.board].join(' ').toLowerCase().includes(term));
-  $('questionRows').innerHTML=filtered.map(q=>`<tr class="clickable" data-id="${escapeHtml(q.id||'')}"><td><div class="table-question">${escapeHtml(q.question)}</div><small>${escapeHtml(q.questionHi||'')}</small></td><td>${escapeHtml(q.board)}<br><small>Class ${escapeHtml(String(q.grade))} · ${escapeHtml(q.subject)}</small></td><td>${escapeHtml(q.chapter)}</td><td><span class="level ${(q.difficulty||'medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></td><td><span class="status-pill ${(q.verification_status==='Verified')?'published':(q.verification_status==='Rejected'?'rejected':'draft')}">${escapeHtml(q.verification_status||'Unverified')}</span></td><td><span class="status-pill ${statusPillClass(q.status)}"${q.status==='Needs review'&&q.reviewNote?` title="${escapeHtml(q.reviewNote)}"`:''}>${escapeHtml(q.status)}</span>${q.status==='Needs review'&&q.reviewNote?' <span style="color:#bd594d;cursor:help" title="'+escapeHtml(q.reviewNote)+'">⚠</span>':''}</td></tr>`).join('');
+  $('questionRows').innerHTML=filtered.map(q=>`<tr class="clickable" data-id="${escapeHtml(q.id||'')}"><td><div class="table-question">${escapeHtml(q.question)}</div><small>${escapeHtml(q.questionHi||'')}</small></td><td>${escapeHtml(q.board)}<br><small>${formatGradeLabel(q.grade)} · ${escapeHtml(q.subject)}</small></td><td>${escapeHtml(q.chapter)}</td><td><span class="level ${(q.difficulty||'medium').toLowerCase()}">${escapeHtml(q.difficulty||'Medium')}</span></td><td><span class="status-pill ${(q.verification_status==='Verified')?'published':(q.verification_status==='Rejected'?'rejected':'draft')}">${escapeHtml(q.verification_status||'Unverified')}</span></td><td><span class="status-pill ${statusPillClass(q.status)}"${q.status==='Needs review'&&q.reviewNote?` title="${escapeHtml(q.reviewNote)}"`:''}>${escapeHtml(q.status)}</span>${q.status==='Needs review'&&q.reviewNote?' <span style="color:#bd594d;cursor:help" title="'+escapeHtml(q.reviewNote)+'">⚠</span>':''}</td></tr>`).join('');
   $('questionEmpty').style.display=filtered.length?'none':'flex';
   $('questionRows').querySelectorAll('tr[data-id]').forEach(tr=>tr.addEventListener('click',()=>openQuestionDetail(tr.dataset.id)));
 }
@@ -569,7 +575,7 @@ function openQuestionDetail(id){
   qdCurrent = q;
   $('qdId').textContent = q.id || '—';
   $('qdSource').textContent = q.source || '—';
-  $('qdCurriculum').textContent = `${q.board||'—'} · Class ${q.grade||'—'} · ${q.subject||'—'}`;
+  $('qdCurriculum').textContent = `${q.board||'—'} · ${formatGradeLabel(q.grade)} · ${q.subject||'—'}`;
   $('qdChapterTopic').textContent = `${q.chapter||'—'}${q.topic?' · '+q.topic:''}`;
   $('qdVersion').textContent = q.version || 1;
   $('qdCreated').textContent = q.createdAt ? new Date(q.createdAt).toLocaleString() : '—';
@@ -640,7 +646,7 @@ $('testForm').addEventListener('submit', async e => {
   }
   toast('Database is not connected, so a test cannot be created right now — connect Supabase first.');
 });
-function renderTests(){const tests=getTests();$('testList').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="activity-row"><span class="activity-dot">◷</span><div><b>${escapeHtml(t.title)}</b><small>${escapeHtml(t.board||'')} · Class ${escapeHtml(String(t.grade))} · ${escapeHtml(t.subject)}${t.chapter?' · '+escapeHtml(t.chapter):''} · ${t.duration} min · ${t.questions||t.question_count||0} question(s) · ${escapeHtml((t.createdAt||t.created_at||'').toString().slice(0,19).replace('T',' '))}</small></div></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No tests created</b><small>Create a test using your saved question bank.</small></div>';}
+function renderTests(){const tests=getTests();$('testList').innerHTML=tests.length?tests.slice().reverse().map(t=>`<div class="activity-row"><span class="activity-dot">◷</span><div><b>${escapeHtml(t.title)}</b><small>${escapeHtml(t.board||'')} · ${formatGradeLabel(t.grade)} · ${escapeHtml(t.subject)}${t.chapter?' · '+escapeHtml(t.chapter):''} · ${t.duration} min · ${t.questions||t.question_count||0} question(s) · ${escapeHtml((t.createdAt||t.created_at||'').toString().slice(0,19).replace('T',' '))}</small></div></div>`).join(''):'<div class="empty-state compact"><span>◷</span><b>No tests created</b><small>Create a test using your saved question bank.</small></div>';}
 async function syncQuestionsFromBackend(){
   try{
     const res = await fetch(`${BACKEND_URL}/api/questions`, { headers: adminHeaders() });
@@ -680,7 +686,7 @@ function renderContent(){
   $('contentRows').innerHTML = items.map(it => {
     const heading = it.content_type==='Notes' ? it.title : it.question;
     const body = it.content_type==='Notes' ? it.body : it.answer;
-    return `<div class="generated-question"><div class="q-top"><span>${escapeHtml(it.content_type)}</span><span class="status-pill ${it.status==='Published'?'published':'draft'}">${escapeHtml(it.status)}</span></div><b>${escapeHtml(heading||'')}</b><small style="color:#8993a5">Class ${escapeHtml(String(it.grade))} · ${escapeHtml(it.subject)} · ${escapeHtml(it.chapter||'')}</small><div class="explanation" style="margin-top:10px"><p>${escapeHtml((body||'').slice(0,400))}${(body||'').length>400?'…':''}</p></div></div>`;
+    return `<div class="generated-question"><div class="q-top"><span>${escapeHtml(it.content_type)}</span><span class="status-pill ${it.status==='Published'?'published':'draft'}">${escapeHtml(it.status)}</span></div><b>${escapeHtml(heading||'')}</b><small style="color:#8993a5">${formatGradeLabel(it.grade)} · ${escapeHtml(it.subject)} · ${escapeHtml(it.chapter||'')}</small><div class="explanation" style="margin-top:10px"><p>${escapeHtml((body||'').slice(0,400))}${(body||'').length>400?'…':''}</p></div></div>`;
   }).join('');
   $('contentEmpty').style.display = items.length ? 'none' : 'flex';
 }

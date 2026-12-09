@@ -6,7 +6,7 @@
        student site — it must stay out of Google's index. -->
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#101b36"><title>AIStudyWala | Learning & Assessment</title>
-  <link rel="stylesheet" href="/styles.css?v=1796834711">
+  <link rel="stylesheet" href="/styles.css?v=1796835089">
 </head>
 <body>
   <div id="adminLoginGate" style="position:fixed;inset:0;z-index:999;background:#0b1430;display:flex;align-items:center;justify-content:center;font-family:inherit;">
@@ -55,7 +55,7 @@
         <div class="page-intro"><div class="eyebrow">CONTENT STUDIO / AI GENERATION</div><h1>AI Content <em>Generator</em></h1><p>Choose a syllabus context and generate structured content, from a quick 5-question set up to a 1,000-question bulk batch. AI output is saved as a draft until quality checks are added and passed.</p></div>
         <div class="generator-layout"><div class="panel form-panel"><div class="panel-head"><div><h3>Generation brief</h3><p>Define the learning context for your content.</p></div><span class="step-badge">01 / 02</span></div><form id="generatorForm"><div class="field-grid">
           <label>Board / Curriculum<select id="board"></select></label>
-          <label>Class<select id="grade"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9" selected>Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
+          <label>Class<select id="grade"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9" selected>Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option><option value="COMP">Competitive Exams</option></select></label>
           <label id="streamField" hidden>Stream<select id="stream"><option>Science</option><option>Commerce</option><option>Humanities</option></select></label>
           <label>Subject<select id="subject"></select></label>
           <label>Chapter<select id="chapter"></select></label>
@@ -100,7 +100,7 @@
       <section class="page" id="page-tests"><div class="page-intro"><div class="eyebrow">ASSESSMENT STUDIO</div><h1>Test <em>Builder</em></h1><p>Create a test from Published questions in your bank. The question set is locked in at creation, so every student sees the same paper.</p></div><div class="panel form-panel"><div class="panel-head"><div><h3>New practice test</h3><p>Only Published questions matching the filters below are included.</p></div></div><form id="testForm"><div class="field-grid">
         <label>Test title<input id="testTitle" value="Class 9 Science Practice Test" required></label>
         <label>Board / Curriculum<select id="testBoard"></select></label>
-        <label>Class<select id="testGrade"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9" selected>Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></label>
+        <label>Class<select id="testGrade"><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option><option value="9" selected>Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option><option value="COMP">Competitive Exams</option></select></label>
         <label id="testStreamField" hidden>Stream<select id="testStream"><option>Science</option><option>Commerce</option><option>Humanities</option></select></label>
         <label>Subject<select id="testSubject"></select></label>
         <label>Chapter<select id="testChapter"></select></label>
@@ -145,6 +145,6 @@
   </div></div>
   <!-- Reads .docx files in the browser for the "Import MCQs from a Word file" tool below (admin.html only, no student-facing page loads it). -->
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
-  <script src="/curriculum-data.js?v=1796834711"></script>
-  <script src="/app.js?v=1796834711"></script>
+  <script src="/curriculum-data.js?v=1796835089"></script>
+  <script src="/app.js?v=1796835089"></script>
 </body></html>

@@ -44,6 +44,13 @@ window.CURRICULUM = (function () {
     Humanities: ['History', 'Political Science', 'Geography', 'Economics', 'Sociology', 'Psychology', 'English']
   };
 
+  // Shown in place of the usual NCERT subject list when "Competitive Exams"
+  // is picked in the Class dropdown (grade value 'COMP'). There is no
+  // curated chapter list for these, so Chapter falls back to free-text entry
+  // automatically (see getChapters below) — same as any other
+  // board/subject combination this file doesn't have a chapter list for.
+  const COMPETITIVE_EXAMS = ['Bank Exam', 'NEET', 'IIT', 'JEE', 'SSC', 'UPSC', 'Railway (RRB)', 'CTET / TET', 'CUET', 'GATE'];
+
   function subjectsForGrade(grade) {
     const g = Number(grade);
     if (g >= 11) return null; // stream-based — use STREAMS
@@ -545,5 +552,5 @@ window.CURRICULUM = (function () {
     return Array.isArray(list) ? list : null;
   }
 
-  return { BOARDS, STREAMS, getSubjects, getChapters };
+  return { BOARDS, STREAMS, COMPETITIVE_EXAMS, getSubjects, getChapters };
 })();
