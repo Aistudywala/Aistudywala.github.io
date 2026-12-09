@@ -37,9 +37,23 @@ function setAuthMode(signup) {
 $('authSwitchBtn').addEventListener('click', () => setAuthMode(!isSignup));
 
 // ---- Landing screen (home page shows this first, not the login form) ----
-function openLogin() { $('landingShell').hidden = true; $('authShell').hidden = false; }
-$('goStudentLogin').addEventListener('click', openLogin);
-$('heroStartBtn').addEventListener('click', openLogin);
+function openLogin(presetClass) {
+  $('landingShell').hidden = true; $('authShell').hidden = false;
+  if (presetClass) { try { sessionStorage.setItem('asw_signup_class', presetClass); } catch {} }
+}
+$('goStudentLogin').addEventListener('click', () => openLogin());
+$('heroStartBtn').addEventListener('click', () => openLogin());
+$('promoStartBtn')?.addEventListener('click', () => openLogin());
+$('footerLoginLink')?.addEventListener('click', (e) => { e.preventDefault(); openLogin(); });
+document.querySelectorAll('.class-chip').forEach(btn => {
+  btn.addEventListener('click', () => { toast(`Sign in to start Class ${btn.dataset.class} practice`); openLogin(btn.dataset.class); });
+});
+const homeSearch = $('homeSearchInput');
+if (homeSearch) {
+  homeSearch.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); toast('Sign in to search and start practicing'); openLogin(); }
+  });
+}
 $('backToLanding').addEventListener('click', () => {
   $('authShell').hidden = true; $('landingShell').hidden = false; showError('');
 });

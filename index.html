@@ -91,21 +91,57 @@
     .subject-card .subj-pct{display:inline-block;margin-top:8px;font-size:9px;font-weight:700;padding:4px 8px;border-radius:20px;background:#f0edff;color:#7161dc}
     .subject-card .subj-pct.na{background:#f3f4f7;color:#9aa3b2}
     .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+    /* ---- Public homepage (PW.live-style layout) ---- */
+    .pw-nav{display:flex;align-items:center;justify-content:space-between;padding:16px 0;flex-wrap:wrap;gap:12px}
+    .pw-nav-links{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+    .pw-nav-links a{color:#47546a;text-decoration:none;font-size:12px;font-weight:700}
+    .pw-nav-links a:hover{color:#7666e6}
+    .pw-login-btn{background:#17233d;color:#fff;border:0;border-radius:40px;padding:11px 22px;font-size:12px;font-weight:700;cursor:pointer}
+    .pw-login-btn:hover{background:#26334c}
+    .trust-row{display:flex;gap:10px;margin:16px 0 22px;flex-wrap:wrap}
+    .trust-pill{background:#eaf8f1;color:#198a65;font-size:11px;font-weight:700;padding:7px 14px;border-radius:30px}
+    .trust-pill.blue{background:#e8f5ff;color:#2a76b8}
+    .pw-search{max-width:640px;margin:0 auto 30px;position:relative}
+    .pw-search input{width:100%;box-sizing:border-box;height:52px;border-radius:12px;border:1px solid #e4e8f0;background:#fff;padding:0 20px 0 44px;font-size:12px;box-shadow:var(--shadow);outline:none}
+    .pw-search input:focus{border-color:#988cf0}
+    .pw-search span{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:#9aa3b2}
+    .class-chip-row{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px}
+    .class-chip{flex:none;background:#fff;border:1px solid var(--line);color:#39465d;font-size:12px;font-weight:700;padding:11px 20px;border-radius:30px;box-shadow:var(--shadow)}
+    .class-chip:hover{border-color:#c9c2ff;color:#7666e6}
+    .promo-banner{background:linear-gradient(110deg,#171f45 0%,#504b9e 100%);border-radius:18px;padding:30px 34px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:36px 0}
+    .promo-banner h3{font:800 18px Manrope;margin:0 0 6px}
+    .promo-banner p{margin:0;color:#c1c5dc;font-size:11px}
+    .mega-footer{background:#101b36;color:#aab5cb;margin:40px -24px -50px;padding:44px 24px 24px}
+    .mega-footer-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:26px}
+    .mega-footer h4{color:#fff;font-size:12px;margin:0 0 14px}
+    .mega-footer a{display:block;color:#8c9ab8;text-decoration:none;font-size:11px;margin-bottom:10px}
+    .mega-footer a:hover{color:#fff}
+    .mega-footer-bottom{max-width:1100px;margin:30px auto 0;border-top:1px solid #2a3855;padding-top:16px;font-size:10px;color:#687794;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
   </style>
 </head>
 <body>
-  <!-- ---- Public homepage (shown first, signed-out visitors can browse freely) ---- -->
-  <div id="landingShell" style="max-width:1100px;margin:0 auto;padding:22px 24px 50px">
-    <header style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px">
+  <!-- ---- Public homepage (PW.live-style layout; shown first, signed-out visitors can browse freely) ---- -->
+  <div id="landingShell" style="max-width:1100px;margin:0 auto;padding:0 24px 50px">
+    <nav class="pw-nav">
       <a class="student-brand" href="/index.html"><span class="brand-mark">A</span> AIStudyWala</a>
-      <button id="goStudentLogin" type="button" style="background:none;border:0;color:#59657c;font-size:12px;font-weight:700;cursor:pointer;padding:8px 10px">Login &rarr;</button>
-    </header>
+      <div class="pw-nav-links">
+        <a href="#features">Practice Tests</a>
+        <a href="#features">Daily Practice</a>
+        <a href="#classes">Classes 6&ndash;12</a>
+        <a href="#features">Notes</a>
+      </div>
+      <button class="pw-login-btn" id="goStudentLogin" type="button">Login / Register</button>
+    </nav>
 
     <div class="hero">
       <div>
         <div class="eyebrow">CLASS 6&ndash;12 &middot; HINDI + ENGLISH</div>
-        <h1>Practice smarter.<br><em>Score higher.</em></h1>
-        <p>Free chapter-wise practice tests, daily MCQs, notes and an AI doubt-solving tutor &mdash; aligned to CBSE and state boards.</p>
+        <h1>Bharat's free &amp;<br><em>AI-powered</em> study platform</h1>
+        <p>Chapter-wise practice tests, daily MCQs, notes and an AI doubt-solving tutor &mdash; aligned to CBSE and state boards.</p>
+        <div class="trust-row">
+          <span class="trust-pill">&#9733; 4.8 Rating</span>
+          <span class="trust-pill blue">Free forever</span>
+        </div>
         <button class="primary" id="heroStartBtn" type="button">Start practicing free <span>&rarr;</span></button>
       </div>
       <div class="hero-art">
@@ -120,18 +156,71 @@
       </div>
     </div>
 
-    <div class="section-heading"><div><h2>Why students use AIStudyWala</h2><p>Everything you need for exam practice, in one place.</p></div></div>
-    <div class="stats-grid">
-      <article class="stat-card"><div class="stat-icon purple">&#10022;</div><span>AI-generated questions</span><strong style="font-size:13px">Fresh MCQs &amp; notes</strong><small>For every chapter, on demand</small></article>
-      <article class="stat-card"><div class="stat-icon blue">&#128221;</div><span>Timed practice tests</span><strong style="font-size:13px">Full test engine</strong><small>Palette, timer, instant scoring</small></article>
-      <article class="stat-card"><div class="stat-icon green">&#9728;</div><span>Daily practice</span><strong style="font-size:13px">Keep your streak</strong><small>A short set every day</small></article>
-      <article class="stat-card"><div class="stat-icon orange">&#128200;</div><span>Performance tracking</span><strong style="font-size:13px">See your progress</strong><small>History, weak topics, rank</small></article>
+    <div class="pw-search">
+      <span>&#128269;</span>
+      <input type="text" id="homeSearchInput" placeholder="Search for your class, subject or chapter&hellip;">
     </div>
 
-    <footer class="footer" style="max-width:1060px;margin:0 auto">
-      <span>&copy; AIStudyWala</span>
-      <span>&middot;</span>
-      <a href="/admin.html" style="color:#a3abba;text-decoration:none">Admin</a>
+    <div id="classes">
+      <div class="section-heading"><div><h2>Browse by class</h2><p>Pick your class to jump straight into practice.</p></div></div>
+      <div class="class-chip-row">
+        <button class="class-chip" data-class="6" type="button">Class 6</button>
+        <button class="class-chip" data-class="7" type="button">Class 7</button>
+        <button class="class-chip" data-class="8" type="button">Class 8</button>
+        <button class="class-chip" data-class="9" type="button">Class 9</button>
+        <button class="class-chip" data-class="10" type="button">Class 10</button>
+        <button class="class-chip" data-class="11" type="button">Class 11</button>
+        <button class="class-chip" data-class="12" type="button">Class 12</button>
+      </div>
+    </div>
+
+    <div id="features">
+      <div class="section-heading"><div><h2>Why students use AIStudyWala</h2><p>Everything you need for exam practice, in one place.</p></div></div>
+      <div class="stats-grid">
+        <article class="stat-card"><div class="stat-icon purple">&#10022;</div><span>AI-generated questions</span><strong style="font-size:13px">Fresh MCQs &amp; notes</strong><small>For every chapter, on demand</small></article>
+        <article class="stat-card"><div class="stat-icon blue">&#128221;</div><span>Timed practice tests</span><strong style="font-size:13px">Full test engine</strong><small>Palette, timer, instant scoring</small></article>
+        <article class="stat-card"><div class="stat-icon green">&#9728;</div><span>Daily practice</span><strong style="font-size:13px">Keep your streak</strong><small>A short set every day</small></article>
+        <article class="stat-card"><div class="stat-icon orange">&#128200;</div><span>Performance tracking</span><strong style="font-size:13px">See your progress</strong><small>History, weak topics, rank</small></article>
+      </div>
+    </div>
+
+    <div class="promo-banner">
+      <div><h3>Start practicing today &mdash; it's free</h3><p>Create an account in seconds and take your first test right away.</p></div>
+      <button class="primary" id="promoStartBtn" type="button">Create free account</button>
+    </div>
+
+    <footer class="mega-footer">
+      <div class="mega-footer-inner">
+        <div>
+          <h4>Learn</h4>
+          <a href="#features">Practice Tests</a>
+          <a href="#features">Daily Practice</a>
+          <a href="#features">Notes</a>
+          <a href="#features">Performance Tracking</a>
+        </div>
+        <div>
+          <h4>Classes</h4>
+          <a href="#classes">Class 6&ndash;8</a>
+          <a href="#classes">Class 9&ndash;10</a>
+          <a href="#classes">Class 11&ndash;12</a>
+        </div>
+        <div>
+          <h4>Boards</h4>
+          <a href="#classes">CBSE (NCERT)</a>
+          <a href="#classes">ICSE / CISCE</a>
+          <a href="#classes">State Boards</a>
+        </div>
+        <div>
+          <h4>AIStudyWala</h4>
+          <a href="/index.html">Home</a>
+          <a id="footerLoginLink" href="#" style="cursor:pointer">Student Login</a>
+          <a href="/admin.html">Admin</a>
+        </div>
+      </div>
+      <div class="mega-footer-bottom">
+        <span>&copy; AIStudyWala &mdash; Free Class 6-12 practice platform</span>
+        <span>Hindi + English &middot; CBSE &amp; State Boards</span>
+      </div>
     </footer>
   </div>
 
