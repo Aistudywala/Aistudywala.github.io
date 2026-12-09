@@ -76,7 +76,22 @@
         <div class="quality-callout"><span>✦</span><div><b>Automatic quality workflow</b><small>Generated items are structurally checked (and, for bulk/automation runs, quality-gated) and saved as drafts. Do not publish curriculum content without source validation.</small></div></div>
         <div class="form-actions"><button type="button" class="secondary" id="demoGenerate">Create demo questions</button><button type="submit" class="primary" id="aiGenerate" title="Generates live content via the AIStudyWala backend + Gemini">✧ Generate with AI <span>→</span></button></div>
         <div class="panel" id="bulkProgress" hidden style="margin-top:16px;padding:16px"><div class="panel-head" style="margin-bottom:10px"><div><h3 style="font-size:12px" id="bulkProgressTitle">Generating…</h3><p id="bulkProgressSub">Starting…</p></div></div><div class="progress-track"><span id="bulkProgressBar" style="width:0%"></span></div></div>
-        <div class="form-hint" id="generatorHint">Live AI generation uses the AIStudyWala backend and Google Gemini. If the backend is asleep (free hosting), the first request can take up to a minute to wake it — try again if it times out, or use "Create demo questions" meanwhile. Counts above 30 run as a batched bulk job with a live progress bar.</div></form></div><aside class="panel side-info"><div class="sparkle">✧</div><h3>Better questions.<br><em>Better learning.</em></h3><p>Keep every item connected to its board, class, chapter and topic so it can be used in practice tests and learning analytics.</p><div class="info-list"><div><span>01</span> Curriculum context</div><div><span>02</span> Four answer options</div><div><span>03</span> Correct answer + explanation</div><div><span>04</span> Hindi + English, same meaning</div></div><div class="info-bottom">Current mode <b id="generatorMode">Checking…</b></div></aside></div>
+        <div class="form-hint" id="generatorHint">Live AI generation uses the AIStudyWala backend and Google Gemini. If the backend is asleep (free hosting), the first request can take up to a minute to wake it — try again if it times out, or use "Create demo questions" meanwhile. Counts above 30 run as a batched bulk job with a live progress bar.</div>
+        <div class="quality-callout" style="flex-direction:column;align-items:flex-start;gap:10px;margin-top:16px"><div style="display:flex;gap:11px"><span>⇪</span><div><b>Import MCQs from a Word file</b><small>Upload a .docx of numbered questions with (A)(B)(C)(D) options — either with an inline "Answer: B" line, or with a separate answer-key table/source list later in the document (like a current-affairs question set). Imported items use the Board/Class/Subject/Chapter selected above and are saved as "Needs review" so you can check them before publishing.</small></div></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-left:29px">
+            <input type="file" id="importDocxFile" accept=".docx">
+            <button type="button" class="secondary" id="importDocxBtn">Parse Word file</button>
+          </div>
+          <div id="importSummary" hidden style="padding-left:29px;width:100%;box-sizing:border-box">
+            <p class="form-hint" id="importSummaryText"></p>
+            <div id="importPreview"></div>
+            <div class="form-actions" style="margin-top:10px">
+              <button type="button" class="secondary" id="importCancelBtn">Cancel</button>
+              <button type="button" class="primary" id="importConfirmBtn" disabled>Save imported questions →</button>
+            </div>
+          </div>
+        </div>
+        </form></div><aside class="panel side-info"><div class="sparkle">✧</div><h3>Better questions.<br><em>Better learning.</em></h3><p>Keep every item connected to its board, class, chapter and topic so it can be used in practice tests and learning analytics.</p><div class="info-list"><div><span>01</span> Curriculum context</div><div><span>02</span> Four answer options</div><div><span>03</span> Correct answer + explanation</div><div><span>04</span> Hindi + English, same meaning</div></div><div class="info-bottom">Current mode <b id="generatorMode">Checking…</b></div></aside></div>
         <div class="panel result-panel" id="generationResult" hidden><div class="panel-head"><div><h3>Generated questions</h3><p id="generationSummary">Your generated content will appear here.</p></div><span class="draft-tag">DRAFT</span></div><div id="generatedList"></div><div class="result-actions"><button class="secondary" id="discardGenerated">Discard</button><button class="primary" id="saveGenerated">Save to question bank →</button></div></div>
       </section>
       <section class="page" id="page-content"><div class="page-intro"><div class="eyebrow">CONTENT LIBRARY</div><h1>Study <em>Content</em></h1><p>Notes, Short Answer and Long Answer items generated outside the MCQ question bank.</p></div><div class="panel"><div class="toolbar"><input id="contentSearch" class="search-input" placeholder="⌕  Search notes or questions..."><select id="contentTypeFilter"><option value="all">All types</option><option value="Notes">Notes</option><option value="Short Answer">Short Answer</option><option value="Long Answer">Long Answer</option></select><button class="secondary" data-goto="generator">+ Generate</button></div><div id="contentRows"></div><div id="contentEmpty" class="empty-state"><span>☷</span><b>No study content yet</b><small>Generate Notes or Short/Long Answer items from the AI Content Generator.</small><button class="text-button" data-goto="generator">Open AI Generator →</button></div></div></section>
@@ -127,6 +142,8 @@
     </div>
     <div class="form-actions"><button class="secondary" id="qDetailClose2">Close</button><button class="primary" id="qdSave">Save changes</button></div>
   </div></div>
+  <!-- Reads .docx files in the browser for the "Import MCQs from a Word file" tool below (admin.html only, no student-facing page loads it). -->
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <script src="/curriculum-data.js?v=1796825629"></script>
   <script src="/app.js?v=1796825629"></script>
 </body></html>

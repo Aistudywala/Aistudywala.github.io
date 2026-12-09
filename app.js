@@ -342,6 +342,157 @@ $('saveGenerated').addEventListener('click', async () => {
   }
 });
 $('discardGenerated').addEventListener('click',()=>{$('generationResult').hidden=true;generated=[];toast('Generated set discarded.');});
+
+// ---- Bulk import: parse MCQs out of an uploaded Word (.docx) file ----
+// Supports two answer formats, since admins' source files vary:
+//  (1) an inline "Answer: B" / "उत्तर: B" line right after the 4 options, or
+//  (2) a separate answer-key table later in the doc (columns matched loosely
+//      by header text: प्रश्न/question, विकल्प/option, स्रोत/source) plus an
+//      optional numbered source/footnote list ("4. Label" then a line
+//      starting with "http..."), as in a typical current-affairs question set.
+// Runs entirely in the browser (mammoth.browser.min.js converts the .docx to
+// HTML locally) — the file itself never has to be uploaded anywhere.
+let importedQuestions = [];
+function parseWordQuestionsHtml(html){
+  const parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+  const children = Array.from(parsedDoc.body.children);
+  const blocks = [], answerMap = {}, sourceMap = {};
+  const qRe = /^(\d{1,6})[.)]\s*(.+)$/;
+  const optRe = /^\(?([A-Da-d])\)?[.)]?\s*(.+)$/;
+  const inlineAnsRe = /^(?:correct\s*)?(?:answer|ans|उत्तर)\s*[:\-]?\s*\(?([A-Da-d])\)?/i;
+
+  for (let i = 0; i < children.length; i++) {
+    const el = children[i];
+    if (el.tagName === 'TABLE') {
+      const rows = Array.from(el.querySelectorAll('tr')).map(tr => Array.from(tr.querySelectorAll('td,th')).map(td => (td.textContent || '').replace(/\s+/g, ' ').trim()));
+      if (rows.length < 2) continue;
+      const header = rows[0].map(h => h.toLowerCase());
+      const findCol = (keys) => header.findIndex(h => keys.some(k => h.includes(k)));
+      let qCol = findCol(['प्रश्न', 'question']); if (qCol === -1) qCol = 0;
+      let letterCol = findCol(['विकल्प', 'option', 'letter']); if (letterCol === -1) letterCol = 1;
+      let srcCol = findCol(['स्रोत', 'source', 'ref']);
+      for (let r = 1; r < rows.length; r++) {
+        const row = rows[r];
+        const qNum = (row[qCol] || '').trim();
+        const letter = (row[letterCol] || '').trim().toUpperCase().replace(/[^A-D]/g, '');
+        if (qNum && letter) answerMap[qNum] = { letter, sourceNum: srcCol !== -1 ? (row[srcCol] || '').trim() : '' };
+      }
+      continue;
+    }
+    if (el.tagName !== 'P') continue;
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    const qm = text.match(qRe);
+    if (!qm) continue;
+    const opts = []; let j = i + 1;
+    while (j < children.length && children[j].tagName === 'P' && opts.length < 4) {
+      const t2 = (children[j].textContent || '').replace(/\s+/g, ' ').trim();
+      const om = t2.match(optRe);
+      if (om) { opts.push(om[2].trim()); j++; } else break;
+    }
+    if (opts.length === 4) {
+      let inlineLetter = null;
+      if (j < children.length && children[j].tagName === 'P') {
+        const am = (children[j].textContent || '').replace(/\s+/g, ' ').trim().match(inlineAnsRe);
+        if (am) { inlineLetter = am[1].toUpperCase(); j++; }
+      }
+      blocks.push({ num: qm[1], question: qm[2].trim(), options: opts, inlineLetter });
+      i = j - 1;
+      continue;
+    }
+    if (opts.length > 0) {
+      // Looked like a question (had at least one option-shaped line after
+      // it) but not exactly 4 — keep it so it's reported as skipped rather
+      // than silently vanishing, instead of guessing at the missing option.
+      blocks.push({ num: qm[1], question: qm[2].trim(), options: opts, inlineLetter: null });
+      i = j - 1;
+      continue;
+    }
+    // No option-shaped lines followed at all — check whether it's a numbered
+    // source/footnote entry instead ("4. Label" then a line that's just a URL).
+    const next = children[i + 1];
+    if (next && next.tagName === 'P') {
+      const t2 = (next.textContent || '').trim();
+      if (/^https?:\/\//i.test(t2)) sourceMap[qm[1]] = { label: qm[2].trim(), url: t2 };
+    }
+  }
+
+  const letters = ['A', 'B', 'C', 'D'];
+  const valid = [], invalid = [];
+  for (const b of blocks) {
+    const fromTable = answerMap[b.num];
+    const letter = (fromTable && fromTable.letter) || b.inlineLetter;
+    const idx = letter ? letters.indexOf(letter) : -1;
+    if (idx === -1 || b.options.length !== 4 || !b.options.every(Boolean)) { invalid.push(b); continue; }
+    const src = fromTable && fromTable.sourceNum && sourceMap[fromTable.sourceNum];
+    valid.push({
+      question: b.question, options: b.options, correctIndex: idx, difficulty: 'Medium',
+      explanation: src ? `Source: ${src.label} — ${src.url}` : ''
+    });
+  }
+  return { valid, invalid };
+}
+
+$('importDocxBtn').addEventListener('click', async () => {
+  const file = $('importDocxFile').files && $('importDocxFile').files[0];
+  if (!file) { toast('Pick a .docx file first.'); return; }
+  if (!window.mammoth) { toast('Word-reading library did not load — check your connection and reload the page.'); return; }
+  const btn = $('importDocxBtn'); const original = btn.textContent; btn.disabled = true; btn.textContent = 'Reading file…';
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.convertToHtml({ arrayBuffer });
+    const { valid, invalid } = parseWordQuestionsHtml(result.value || '');
+    importedQuestions = valid;
+    $('importSummary').hidden = false;
+    $('importSummaryText').textContent = `Found ${valid.length + invalid.length} question(s) in the file: ${valid.length} parsed correctly, ${invalid.length} skipped (no matching answer or missing option — these won't be imported).`;
+    $('importPreview').innerHTML = valid.length ? valid.slice(0, 5).map((q, i) => `<article class="generated-question"><div class="q-top"><span>PREVIEW ${i + 1}</span></div><b>${escapeHtml(q.question)}</b><div class="option-grid">${q.options.map((o, j) => `<div class="option ${j === q.correctIndex ? 'correct' : ''}"><span>${'ABCD'[j]}</span>${escapeHtml(o)}</div>`).join('')}</div></article>`).join('') : '<p class="form-hint">No valid questions found — check that the file has numbered questions with (A)(B)(C)(D) options and an answer.</p>';
+    $('importConfirmBtn').disabled = valid.length === 0;
+    toast(valid.length ? `Parsed ${valid.length} question(s). Review the preview below, then save.` : 'Could not find any valid questions in that file.');
+  } catch (err) {
+    toast('Could not read that Word file: ' + (err.message || 'unknown error'));
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+  }
+});
+$('importCancelBtn').addEventListener('click', () => { importedQuestions = []; $('importSummary').hidden = true; $('importDocxFile').value = ''; });
+$('importConfirmBtn').addEventListener('click', async () => {
+  if (!importedQuestions.length) return;
+  if (!$('generatorForm').reportValidity()) return;
+  const m = getMeta();
+  const btn = $('importConfirmBtn'); const original = btn.textContent; btn.disabled = true;
+  const box = $('bulkProgress'); box.hidden = false;
+  $('bulkProgressTitle').textContent = 'Importing from Word file';
+  const BATCH = 150;
+  let saved = 0;
+  try {
+    for (let i = 0; i < importedQuestions.length; i += BATCH) {
+      const chunk = importedQuestions.slice(i, i + BATCH).map(q => ({
+        ...q, board: m.board, grade: m.grade, subject: m.subject, chapter: m.chapter, language: m.language,
+        status: 'Needs review', source: 'Word import'
+      }));
+      const res = await fetch(`${BACKEND_URL}/api/questions`, {
+        method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ questions: chunk, run: { title: `${m.subject}: ${m.chapter} (Word import)`, mode: 'Word import', status: 'Needs review', count: chunk.length } })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Save failed around item ${i + 1}`);
+      saved += (data.saved || chunk.length);
+      const pct = Math.round(Math.min(100, (i + chunk.length) / importedQuestions.length * 100));
+      $('bulkProgressBar').style.width = pct + '%';
+      $('bulkProgressSub').textContent = `${saved} / ${importedQuestions.length} saved…`;
+    }
+    toast(`Imported ${saved} question(s) — saved as "Needs review" in the question bank.`);
+    await syncQuestionsFromBackend(); await syncRunsFromBackend();
+    renderDashboard();
+    importedQuestions = []; $('importSummary').hidden = true; $('importDocxFile').value = '';
+  } catch (err) {
+    toast(`Import stopped: ${err.message || 'unknown error'}. ${saved} question(s) were saved before the error.`);
+  } finally {
+    btn.disabled = false; btn.textContent = original;
+    setTimeout(() => { box.hidden = true; }, 2000);
+  }
+});
+
 function uniqSorted(arr){ return [...new Set(arr.filter(Boolean))].sort(); }
 function populateQuestionFilters(){
   const qs = getQuestions();
